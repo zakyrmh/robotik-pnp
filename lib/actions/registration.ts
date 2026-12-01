@@ -320,6 +320,19 @@ export async function savePersonalData(data: PersonalData) {
       }
     }
 
+    // Sinkronkan full_name ke public.profiles
+    const { error: profileSyncError } = await supabase
+      .from("profiles")
+      .update({
+        full_name: data.fullName,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", user.id);
+
+    if (profileSyncError) {
+      console.error("Error syncing full_name to profile:", profileSyncError);
+    }
+
     return { success: true, message: "Data pribadi berhasil disimpan." };
   } catch (err) {
     console.error("Unexpected error saving personal data:", err);
@@ -468,6 +481,19 @@ export async function saveFinalData(data: FinalData) {
     if (updateError) {
       console.error("Error updating final data:", updateError);
       return { success: false, error: "Gagal menyimpan data berkas." };
+    }
+
+    // Sinkronkan pas foto sebagai avatar_url di public.profiles
+    const { error: profileSyncError } = await supabase
+      .from("profiles")
+      .update({
+        avatar_url: data.pasFotoUrl,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", user.id);
+
+    if (profileSyncError) {
+      console.error("Error syncing avatar_url to profile:", profileSyncError);
     }
 
     return { success: true, message: "Data berkas berhasil disimpan." };

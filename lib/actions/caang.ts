@@ -320,11 +320,12 @@ export async function updateCaang(
       };
     }
 
-    // Keep profiles.is_onboarded in sync with status
+    // Keep profiles.is_onboarded and full_name in sync
     await supabaseAdmin
       .from("profiles")
       .update({
         is_onboarded: data.status === "verified",
+        full_name: data.fullName,
         updated_at: new Date().toISOString(),
       })
       .eq("id", profileId);
