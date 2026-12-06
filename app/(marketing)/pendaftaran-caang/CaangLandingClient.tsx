@@ -17,10 +17,10 @@ import {
   Cpu,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { OrSettingsData, TimelineEvent } from "@/lib/actions/or-settings";
+import { PublicOrSettings, TimelineEvent } from "@/lib/actions/or-settings";
 
 interface CaangLandingClientProps {
-  settings: OrSettingsData | null;
+  settings: PublicOrSettings | null;
 }
 
 interface TimeLeft {

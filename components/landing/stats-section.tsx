@@ -59,8 +59,8 @@ export function StatsSection({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={inView ? { opacity: 1, y: 0 } : {}}
+          initial={{ y: 16 }}
+          animate={inView ? { y: 0 } : {}}
           transition={{ duration: 0.5 }}
           className="max-w-2xl mb-12 sm:mb-14"
         >
@@ -83,8 +83,8 @@ export function StatsSection({
             return (
               <motion.div
                 key={stat.label}
-                initial={{ opacity: 0, y: 24 }}
-                animate={inView ? { opacity: 1, y: 0 } : {}}
+                initial={{ y: 24 }}
+                animate={inView ? { y: 0 } : {}}
                 transition={{ duration: 0.5, delay: i * 0.08 }}
                 className="bg-card border border-border rounded-xl p-6 shadow-2xs hover:border-primary/50 transition-all duration-200 relative group overflow-hidden flex flex-col justify-between"
               >

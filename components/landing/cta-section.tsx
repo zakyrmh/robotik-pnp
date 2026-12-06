@@ -22,8 +22,8 @@ export function CtaSection() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             {/* Left Column: CTA Pitch (7 cols) */}
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={inView ? { opacity: 1, y: 0 } : {}}
+              initial={{ y: 20 }}
+              animate={inView ? { y: 0 } : {}}
               transition={{ duration: 0.5 }}
               className="lg:col-span-7 space-y-5"
             >
@@ -54,8 +54,8 @@ export function CtaSection() {
 
             {/* Right Column: Contact Cards (5 cols) */}
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={inView ? { opacity: 1, y: 0 } : {}}
+              initial={{ y: 20 }}
+              animate={inView ? { y: 0 } : {}}
               transition={{ duration: 0.5, delay: 0.15 }}
               className="lg:col-span-5 space-y-4"
             >

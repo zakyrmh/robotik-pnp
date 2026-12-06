@@ -1,18 +1,12 @@
+import { siteUrl } from "@/lib/site-url";
 import { LandingNavbar } from "@/components/landing/navbar";
 import { LandingFooter } from "@/components/landing/footer";
-import { PageTransitionWrapper } from "@/components/shared/page-transition-wrapper";
 
 export default function MarketingLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const siteUrl = (
-    process.env.SITE_URL ||
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    "https://robotik-pnp.vercel.app"
-  ).replace(/\/$/, "");
-
   const organizationJsonLd = {
     "@context": "https://schema.org",
     "@type": "Organization",
@@ -42,13 +36,11 @@ export default function MarketingLayout({
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(organizationJsonLd),
+          __html: JSON.stringify(organizationJsonLd).replace(/</g, "\\u003c"),
         }}
       />
       <LandingNavbar />
-      <main className="flex-1">
-        <PageTransitionWrapper>{children}</PageTransitionWrapper>
-      </main>
+      <main className="flex-1">{children}</main>
       <LandingFooter />
     </div>
   );

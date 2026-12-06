@@ -6,6 +6,7 @@ import { ArrowRight, Calendar, Clock, Sparkles, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 interface RecruitmentSectionProps {
+  renderedAt: number;
   statusPendaftaran: boolean;
   tanggalMulai: string | null;
   tanggalSelesai: string | null;
@@ -20,12 +21,13 @@ interface TimeLeft {
 }
 
 export function RecruitmentSection({
+  renderedAt,
   statusPendaftaran,
   tanggalMulai,
   tanggalSelesai,
   periodeRecruitment,
 }: RecruitmentSectionProps) {
-  const [now, setNow] = useState<Date | null>(null);
+  const [now, setNow] = useState(() => new Date(renderedAt));
 
   useEffect(() => {
     const timeout = setTimeout(() => setNow(new Date()), 0);
@@ -53,13 +55,13 @@ export function RecruitmentSection({
   let labelText = "Coming Soon";
   let badgeText = "Pendaftaran Calon Anggota Baru";
 
-  if (statusPendaftaran && startDate && endDate && now) {
+  if (statusPendaftaran && startDate && endDate) {
     if (now < startDate) {
       state = "opening_soon";
       targetDate = startDate;
       labelText = "Pendaftaran akan dibuka dalam...";
       badgeText = "Segera Dibuka";
-    } else if (now >= startDate && now < endDate) {
+    } else if (now <= endDate) {
       state = "open";
       targetDate = endDate;
       labelText = "Pendaftaran akan ditutup dalam...";
@@ -76,12 +78,8 @@ export function RecruitmentSection({
   }
 
   // Calculate Time Remaining
-  function calculateTimeLeft(
-    target: Date | null,
-    current: Date | null,
-  ): TimeLeft {
-    if (!target || !current)
-      return { days: 0, hours: 0, minutes: 0, seconds: 0 };
+  function calculateTimeLeft(target: Date | null, current: Date): TimeLeft {
+    if (!target) return { days: 0, hours: 0, minutes: 0, seconds: 0 };
     const diff = target.getTime() - current.getTime();
     if (diff <= 0) return { days: 0, hours: 0, minutes: 0, seconds: 0 };
 
@@ -98,6 +96,7 @@ export function RecruitmentSection({
   const formatDateStr = (d: Date | null) => {
     if (!d) return "-";
     return new Intl.DateTimeFormat("id-ID", {
+      timeZone: "Asia/Jakarta",
       day: "numeric",
       month: "long",
       year: "numeric",

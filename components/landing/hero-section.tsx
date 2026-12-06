@@ -1,6 +1,3 @@
-"use client";
-
-import { motion } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
@@ -17,12 +14,7 @@ export function HeroSection() {
           {/* Left Column: Typography & CTAs (7 cols) */}
           <div className="lg:col-span-7 space-y-6 sm:space-y-7">
             {/* Identity Badge */}
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5 }}
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-border bg-card/80 dark:bg-card/40 backdrop-blur-xs text-xs font-body text-foreground shadow-2xs"
-            >
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-border bg-card/80 dark:bg-card/40 backdrop-blur-xs text-xs font-body text-foreground shadow-2xs">
               <span className="size-2 rounded-full bg-accent-strong animate-pulse" />
               <span className="font-medium text-foreground">
                 Unit Kegiatan Mahasiswa
@@ -31,43 +23,29 @@ export function HeroSection() {
               <span className="font-mono text-[11px] text-muted-foreground uppercase">
                 Politeknik Negeri Padang
               </span>
-            </motion.div>
+            </div>
 
             {/* Main Headline & Motto */}
-            <motion.div
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.1 }}
-              className="space-y-3"
-            >
+            <div className="space-y-3">
               <h1 className="font-display font-bold text-3xl sm:text-5xl md:text-6xl lg:text-7xl tracking-tight text-foreground leading-[1.08] text-balance">
-                We Play with <span className="text-primary">Technology.</span>
+                UKM Robotik{" "}
+                <span className="text-primary">Politeknik Negeri Padang</span>
               </h1>
               <p className="font-display font-semibold text-lg sm:text-xl md:text-2xl text-accent-strong italic">
-                No Victory Without Sacrifice.
+                We Play with Technology.
               </p>
-            </motion.div>
+            </div>
 
             {/* Description */}
-            <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.2 }}
-              className="font-body text-muted-foreground text-sm sm:text-base lg:text-lg leading-relaxed max-w-2xl text-pretty"
-            >
+            <p className="font-body text-muted-foreground text-sm sm:text-base lg:text-lg leading-relaxed max-w-2xl text-pretty">
               Unit Kegiatan Mahasiswa di Politeknik Negeri Padang yang berfokus
               pada rekayasa mekatronika, sistem kendali, visi komputer, dan
               kecerdasan buatan melalui perancangan robot kompetisi tingkat
               regional dan nasional.
-            </motion.p>
+            </p>
 
             {/* CTA Buttons */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.3 }}
-              className="flex flex-wrap items-center gap-3.5 pt-2"
-            >
+            <div className="flex flex-wrap items-center gap-3.5 pt-2">
               <Link
                 href="/divisi"
                 className="inline-flex items-center justify-center gap-2 font-body font-medium text-sm px-6 py-3.5 bg-primary hover:bg-primary-hover text-primary-foreground rounded-md shadow-xs transition-all duration-150 active:scale-[0.98] min-h-[44px] group"
@@ -81,7 +59,7 @@ export function HeroSection() {
               >
                 <span>Pendaftaran Anggota</span>
               </Link>
-            </motion.div>
+            </div>
           </div>
 
           <figure className="lg:col-span-5">

@@ -127,8 +127,8 @@ export function DivisionsSection({
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 sm:mb-14">
           <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={inView ? { opacity: 1, y: 0 } : {}}
+            initial={{ y: 16 }}
+            animate={inView ? { y: 0 } : {}}
             transition={{ duration: 0.5 }}
             className="max-w-2xl"
           >
@@ -145,8 +145,8 @@ export function DivisionsSection({
           </motion.div>
 
           <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={inView ? { opacity: 1, y: 0 } : {}}
+            initial={{ y: 16 }}
+            animate={inView ? { y: 0 } : {}}
             transition={{ duration: 0.5, delay: 0.1 }}
             className="shrink-0"
           >
@@ -165,8 +165,8 @@ export function DivisionsSection({
           {renderedDivisions.map((div, i) => (
             <motion.div
               key={div.id}
-              initial={{ opacity: 0, y: 24 }}
-              animate={inView ? { opacity: 1, y: 0 } : {}}
+              initial={{ y: 24 }}
+              animate={inView ? { y: 0 } : {}}
               transition={{ duration: 0.5, delay: i * 0.08 }}
               className="bg-card border border-border rounded-xl p-6 sm:p-7 shadow-2xs hover:border-primary/50 transition-all duration-200 flex flex-col justify-between group relative overflow-hidden"
             >
@@ -233,8 +233,8 @@ export function DivisionsSection({
 
           {/* KKI teaser */}
           <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={inView ? { opacity: 1, y: 0 } : {}}
+            initial={{ y: 24 }}
+            animate={inView ? { y: 0 } : {}}
             transition={{
               duration: 0.5,
               delay: renderedDivisions.length * 0.08,
@@ -247,8 +247,8 @@ export function DivisionsSection({
           </motion.div>
 
           <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={inView ? { opacity: 1, y: 0 } : {}}
+            initial={{ y: 24 }}
+            animate={inView ? { y: 0 } : {}}
             transition={{
               duration: 0.5,
               delay: (renderedDivisions.length + 1) * 0.08,
