@@ -221,29 +221,6 @@ export type ReviewChangeRequestInput = z.infer<
   typeof reviewChangeRequestSchema
 >;
 
-export const eventCategorySchema = z.object({
-  slug: z.string().min(2, "Slug minimal 2 karakter"),
-  name: z.string().min(2, "Nama kategori minimal 2 karakter"),
-  description: z.string().optional(),
-  registration_fee: z.number().min(0, "Biaya registrasi tidak boleh negatif"),
-  registration_fee_batch1: z
-    .number()
-    .min(0, "Biaya batch 1 tidak boleh negatif")
-    .optional(),
-  registration_fee_batch2: z
-    .number()
-    .min(0, "Biaya batch 2 tidak boleh negatif")
-    .optional(),
-  max_team_members: z.number().min(1, "Maksimal anggota minimal 1"),
-  quota: z.number().min(1, "Kuota minimal 1"),
-  is_active: z.boolean().default(true),
-  whatsapp_group_url: z
-    .string()
-    .url("Link grup WhatsApp tidak valid")
-    .or(z.literal(""))
-    .optional(),
-});
-
 export const bankAccountSchema = z.object({
   bank_name: z.string().min(1, "Nama bank wajib diisi"),
   account_number: z.string().min(1, "Nomor rekening wajib diisi"),
@@ -266,105 +243,10 @@ export const eventPaymentBankSchema = z.object({
   bank: bankAccountSchema.nullable(),
 });
 
-export const faceVerificationSchema = z.object({
-  member_qr_token: z.string().uuid("QR Token anggota tidak valid"),
-  result: z.enum(["verified", "mismatch"]),
-  notes: z.string().optional(),
-});
-
-export const eventViolationSchema = z.object({
-  registration_id: z.string().uuid("ID Pendaftaran tidak valid"),
-  violation_type: z.string().min(2, "Jenis pelanggaran harus diisi"),
-  description: z.string().optional(),
-  warning_number: z.number().min(1, "Nomor peringatan minimal 1"),
-  status: z.enum(["active", "dq_confirmed", "appealed"]).default("active"),
-});
-
-const optionalDatetime = z
-  .string()
-  .min(1, "Tanggal wajib diisi")
-  .refine((v) => !Number.isNaN(Date.parse(v)), "Format tanggal tidak valid")
-  .nullish();
-
-export const eventSettingsSchema = z
-  .object({
-    timeline_release_date: optionalDatetime,
-    batch1_start: optionalDatetime,
-    batch1_end: optionalDatetime,
-    batch2_start: optionalDatetime,
-    batch2_end: optionalDatetime,
-    technical_meeting_start: optionalDatetime,
-    technical_meeting_end: optionalDatetime,
-    event_start: optionalDatetime,
-    event_end: optionalDatetime,
-    payment_mode: z.enum(["midtrans", "manual_bank"]).default("midtrans"),
-    bank_name: z.string().optional(),
-    bank_account_number: z.string().optional(),
-    bank_account_holder: z.string().optional(),
-    bank_accounts: z.array(bankAccountSchema).optional(),
-  })
-  .superRefine((v, ctx) => {
-    const pairs: [unknown, unknown, string][] = [
-      [v.batch1_start, v.batch1_end, "batch1"],
-      [v.batch2_start, v.batch2_end, "batch2"],
-      [v.technical_meeting_start, v.technical_meeting_end, "technical meeting"],
-      [v.event_start, v.event_end, "acara"],
-    ];
-    for (const [start, end, label] of pairs) {
-      if (
-        start &&
-        end &&
-        Date.parse(start as string) >= Date.parse(end as string)
-      ) {
-        ctx.addIssue({
-          code: "custom",
-          message: `Tanggal mulai ${label} harus sebelum tanggal selesai.`,
-        });
-      }
-    }
-    if (
-      v.batch1_end &&
-      v.batch2_start &&
-      Date.parse(v.batch1_end) > Date.parse(v.batch2_start)
-    ) {
-      ctx.addIssue({
-        code: "custom",
-        message: "Batch 1 harus selesai sebelum Batch 2 dimulai.",
-      });
-    }
-    if (
-      v.batch2_end &&
-      v.event_start &&
-      Date.parse(v.batch2_end) > Date.parse(v.event_start)
-    ) {
-      ctx.addIssue({
-        code: "custom",
-        message: "Pendaftaran Batch 2 harus selesai sebelum acara dimulai.",
-      });
-    }
-    if (v.payment_mode === "manual_bank") {
-      if (!v.bank_accounts || v.bank_accounts.length === 0) {
-        if (!v.bank_name || v.bank_name.trim().length === 0) {
-          ctx.addIssue({
-            code: "custom",
-            path: ["bank_name"],
-            message:
-              "Minimal 1 rekening bank penerima wajib diisi untuk pembayaran manual bank.",
-          });
-        }
-      }
-    }
-  });
-
 export type EventRegistrationInput = z.infer<typeof eventRegistrationSchema>;
 export type EventMemberInput = z.infer<typeof eventMemberSchema>;
-export type EventCategoryInput = z.infer<typeof eventCategorySchema>;
-export type EventSettingsInput = z.infer<typeof eventSettingsSchema>;
-export type EventSettingsPartialInput = Partial<EventSettingsInput>;
 export type BankAccountInput = z.infer<typeof bankAccountSchema>;
 export type ManualPaymentVerificationInput = z.infer<
   typeof manualPaymentVerificationSchema
 >;
 export type EventPaymentBankInput = z.infer<typeof eventPaymentBankSchema>;
-export type FaceVerificationInput = z.infer<typeof faceVerificationSchema>;
-export type EventViolationInput = z.infer<typeof eventViolationSchema>;

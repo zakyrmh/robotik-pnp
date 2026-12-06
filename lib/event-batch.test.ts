@@ -6,8 +6,6 @@ import {
 } from "@/lib/event-batch";
 import type { EventSettings } from "@/types/event-registration";
 
-import { isTimelineReleased, isBatch2Visible } from "@/lib/event-batch";
-
 const SETTINGS: EventSettings = {
   id: 1,
   timeline_release_date: "2026-09-10T00:00:00+07:00",
@@ -28,12 +26,10 @@ const SETTINGS: EventSettings = {
   updated_at: "2026-09-01T00:00:00.000Z",
 };
 
-describe("event-batch phase & visibility detection", () => {
+describe("event-batch phase detection", () => {
   it("returns unconfigured when settings are null", () => {
     expect(getBatchPhase(null).phase).toBe("unconfigured");
     expect(getActiveBatch(null)).toBeNull();
-    expect(isTimelineReleased(null)).toBe(false);
-    expect(isBatch2Visible(null)).toBe(false);
   });
 
   it("detects coming-soon phase before timeline_release_date", () => {
@@ -42,36 +38,14 @@ describe("event-batch phase & visibility detection", () => {
       new Date("2026-09-08T12:00:00+07:00"),
     );
     expect(phase.phase).toBe("coming-soon");
-    expect(
-      isTimelineReleased(SETTINGS, new Date("2026-09-08T12:00:00+07:00")),
-    ).toBe(false);
   });
 
-  it("detects before-batch1 and released timeline after timeline_release_date", () => {
+  it("detects before-batch1 after timeline_release_date", () => {
     const phase = getBatchPhase(
       SETTINGS,
       new Date("2026-09-12T12:00:00+07:00"),
     );
     expect(phase.phase).toBe("before-batch1");
-    expect(
-      isTimelineReleased(SETTINGS, new Date("2026-09-12T12:00:00+07:00")),
-    ).toBe(true);
-    expect(
-      isBatch2Visible(SETTINGS, new Date("2026-09-12T12:00:00+07:00")),
-    ).toBe(false);
-  });
-
-  it("hides Batch 2 during Batch 1 registration period", () => {
-    const now = new Date("2026-09-18T12:00:00+07:00");
-    const phase = getBatchPhase(SETTINGS, now);
-    expect(phase.phase).toBe("batch1-open");
-    expect(isBatch2Visible(SETTINGS, now)).toBe(false);
-  });
-
-  it("reveals Batch 2 after Batch 1 ends or when Batch 2 starts", () => {
-    const afterBatch1 = new Date("2026-09-26T00:00:00+07:00");
-    expect(isBatch2Visible(SETTINGS, afterBatch1)).toBe(true);
-    expect(getBatchPhase(SETTINGS, afterBatch1).phase).toBe("batch2-open");
   });
 
   it("detects batch1-open with countdown to batch1_end", () => {

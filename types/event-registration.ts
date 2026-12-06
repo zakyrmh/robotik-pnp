@@ -20,7 +20,6 @@ export interface BankAccount {
 }
 
 export type MemberVerificationStatus = "pending" | "verified" | "mismatch";
-export type ViolationStatus = "active" | "dq_confirmed" | "appealed";
 export type RoleEvent =
   | "panitia-pendaftaran"
   | "panitia-verifikasi"
@@ -118,100 +117,6 @@ export interface EventTeamMember {
   member_qr_token: string;
   verification_status: MemberVerificationStatus;
   role_in_team: string;
-  created_at: string;
-}
-
-/**
- * Proyeksi ringan `EventRegistration` untuk dashboard `/manajemen-event`.
- *
- * Hanya memuat kolom yang benar-benar dipakai ringkasan dashboard + grafik
- * tren. Kolom berat (mis. `midtrans_snap_token`, `manual_payment_proof_url`,
- * seluruh atribut anggota) sengaja tidak di-query agar hemat bandwidth dan
- * cocok untuk Supabase Free Plan. Daftar lengkap tetap tersedia lewat
- * `getEventRegistrationsAction` (halaman pendaftaran).
- */
-export type EventRegistrationSummary = Pick<
-  EventRegistration,
-  | "id"
-  | "registration_code"
-  | "team_name"
-  | "institution"
-  | "origin_city"
-  | "payment_status"
-  | "total_amount"
-  | "created_at"
-  | "registration_batch"
-  | "category_id"
-  | "category"
-> & {
-  /** Hanya jumlah anggota yang dibutuhkan; cukup `id` untuk menghitung. */
-  members?: Pick<EventTeamMember, "id">[];
-};
-
-/**
- * Hasil halaman (paginasi) `getEventRegistrationsAction`.
- * `total` berasal dari `count: "exact"` PostgREST sehingga tetap akurat untuk
- * indikator "menampilkan X dari Y tim" walau hanya sebagian baris yang dimuat.
- */
-export interface EventRegistrationPage {
-  rows: EventRegistration[];
-  total: number;
-  hasMore: boolean;
-  page: number;
-  pageSize: number;
-}
-
-/** Ringkasan metrik daftar pendaftaran (dihitung di server, akurat lintas halaman). */
-export interface EventRegistrationMetrics {
-  total: number;
-  paidCount: number;
-  pendingVerificationCount: number;
-  pendingCount: number;
-  totalRevenue: number;
-}
-
-/**
- * Ringkasan over-quota satu kategori. `holdingCount` = jumlah pendaftaran yang
- * menahan slot PERMANEN (`paid` + `pending_verification`); `overflow` =
- * `holdingCount - quota` (positif berarti melebihi kuota). `unpaidCount` dan
- * `unpaidExpiredCount` membantu panitia meninjau pendaftar yang belum membayar.
- */
-export interface CategoryQuotaSummary {
-  categoryId: string;
-  categoryName: string;
-  quota: number;
-  holdingCount: number;
-  overflow: number;
-  unpaidCount: number;
-  unpaidExpiredCount: number;
-  isOverquota: boolean;
-}
-
-/**
- * Ukuran halaman default untuk daftar pendaftaran admin.
- *
- * Ditempatkan di modul tipe (bukan `lib/actions/event-admin.ts` yang ber-`"use
- * server"`) karena file server action hanya boleh mengekspor fungsi async.
- */
-export const REGISTRATIONS_PAGE_SIZE = 50;
-
-export interface EventMemberVerification {
-  id: string;
-  member_id: string;
-  verified_by: string;
-  result: "verified" | "mismatch";
-  notes: string | null;
-  scanned_at: string;
-}
-
-export interface EventViolation {
-  id: string;
-  registration_id: string;
-  violation_type: string;
-  description: string | null;
-  warning_number: number;
-  issued_by: string;
-  status: ViolationStatus;
   created_at: string;
 }
 

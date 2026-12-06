@@ -110,21 +110,13 @@ export async function POST(request: Request) {
       .update(updatePayload)
       .eq("id", reg.id);
 
-    // Send E-Ticket if transition to paid
+    // Send a confirmation when the payment settles.
     if (newStatus === "paid") {
-      const appUrl =
-        process.env.APP_URL ||
-        process.env.NEXT_PUBLIC_APP_URL ||
-        process.env.SITE_URL ||
-        process.env.NEXT_PUBLIC_SITE_URL ||
-        "http://localhost:3000";
       await sendETicketEmail({
         toEmail: reg.team_email,
         teamName: reg.team_name,
         registrationCode: reg.registration_code,
         categoryName: reg.category?.name || "Minangkabau Robot Contest",
-        accessToken: reg.access_token,
-        appBaseUrl: appUrl,
         paymentStatus: "paid",
       });
     }

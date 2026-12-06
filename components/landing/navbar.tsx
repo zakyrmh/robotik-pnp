@@ -15,7 +15,6 @@ interface NavLinkItem {
 
 const navLinks: NavLinkItem[] = [
   { href: "/", label: "Beranda" },
-  { href: "/mrc", label: "MRC X" },
   { href: "/profil", label: "Profil" },
   { href: "/divisi", label: "Divisi" },
   { href: "/prestasi", label: "Prestasi" },

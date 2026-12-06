@@ -355,13 +355,6 @@ export async function registerEventAction(
         currentRegRecord = updatedReg;
 
         if (currentRegRecord) {
-          const appUrl =
-            process.env.APP_URL ||
-            process.env.NEXT_PUBLIC_APP_URL ||
-            process.env.SITE_URL ||
-            process.env.NEXT_PUBLIC_SITE_URL ||
-            "http://localhost:3000";
-
           const bankAccounts =
             settings?.bank_accounts && settings.bank_accounts.length > 0
               ? settings.bank_accounts
@@ -380,8 +373,6 @@ export async function registerEventAction(
             teamName: currentRegRecord.team_name,
             registrationCode: currentRegRecord.registration_code,
             categoryName: categoryData.name,
-            accessToken: currentRegRecord.access_token,
-            appBaseUrl: appUrl,
             paymentStatus: "unpaid",
             paymentMode: "manual_bank",
             bankAccounts,
@@ -424,19 +415,11 @@ export async function registerEventAction(
         currentRegRecord = updatedReg;
 
         if (currentRegRecord) {
-          const appUrl =
-            process.env.APP_URL ||
-            process.env.NEXT_PUBLIC_APP_URL ||
-            process.env.SITE_URL ||
-            process.env.NEXT_PUBLIC_SITE_URL ||
-            "http://localhost:3000";
           await sendETicketEmail({
             toEmail: currentRegRecord.team_email,
             teamName: currentRegRecord.team_name,
             registrationCode: currentRegRecord.registration_code,
             categoryName: categoryData.name,
-            accessToken: currentRegRecord.access_token,
-            appBaseUrl: appUrl,
             paymentStatus: "pending",
             paymentMode: "midtrans",
           });
@@ -459,28 +442,16 @@ export async function registerEventAction(
       currentRegRecord = regRecord;
 
       if (regRecord) {
-        const appUrl =
-          process.env.APP_URL ||
-          process.env.NEXT_PUBLIC_APP_URL ||
-          process.env.SITE_URL ||
-          process.env.NEXT_PUBLIC_SITE_URL ||
-          "http://localhost:3000";
         await sendETicketEmail({
           toEmail: regRecord.team_email,
           teamName: regRecord.team_name,
           registrationCode: regRecord.registration_code,
           categoryName: categoryData.name,
-          accessToken: regRecord.access_token,
-          appBaseUrl: appUrl,
           paymentStatus: "paid",
           whatsappGroupUrl: categoryData.whatsapp_group_url,
         });
       }
     }
-
-    revalidatePath("/manajemen-event");
-    // Slot kategori baru ditempati — segarkan kuota publik di /mrc.
-    revalidatePath("/mrc");
 
     return {
       success: true,
@@ -576,8 +547,6 @@ export async function refreshQrisChargeAction(
       })
       .eq("id", reg.id);
 
-    revalidatePath("/manajemen-event");
-
     return { success: true, data: { qrUrl: null } };
   } catch (err: unknown) {
     console.error("refreshQrisChargeAction error:", err);
@@ -663,19 +632,11 @@ export async function getRegistrationByAccessTokenAction(
         }
 
         if (newStatus === "paid") {
-          const appUrl =
-            process.env.APP_URL ||
-            process.env.NEXT_PUBLIC_APP_URL ||
-            process.env.SITE_URL ||
-            process.env.NEXT_PUBLIC_SITE_URL ||
-            "http://localhost:3000";
           await sendETicketEmail({
             toEmail: data.team_email,
             teamName: data.team_name,
             registrationCode: data.registration_code,
             categoryName: data.category?.name || "Minangkabau Robot Contest",
-            accessToken: data.access_token,
-            appBaseUrl: appUrl,
             paymentStatus: "paid",
             whatsappGroupUrl: data.category?.whatsapp_group_url,
           });
@@ -786,26 +747,13 @@ export async function submitManualPaymentProofAction(
     };
   }
 
-  const appUrl =
-    process.env.APP_URL ||
-    process.env.NEXT_PUBLIC_APP_URL ||
-    process.env.SITE_URL ||
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    "http://localhost:3000";
-
   await sendETicketEmail({
     toEmail: updatedReg.team_email,
     teamName: updatedReg.team_name,
     registrationCode: updatedReg.registration_code,
     categoryName: updatedReg.category?.name || "Minangkabau Robot Contest",
-    accessToken: updatedReg.access_token,
-    appBaseUrl: appUrl,
     paymentStatus: "pending_verification",
   });
-
-  revalidatePath("/manajemen-event");
-  // Status menjadi `pending_verification` (menahan slot permanen) — segarkan /mrc.
-  revalidatePath("/mrc");
 
   return {
     success: true,
@@ -958,9 +906,7 @@ export async function submitRegistrationChangeRequestAction(
     };
   }
 
-  revalidatePath(`/mrc/tiket/${accessToken}`);
-  // Segarkan panel admin agar badge "Perbaikan Data" muncul di Data Pendaftar.
-  revalidatePath("/manajemen-event/pendaftaran");
+  revalidatePath(`/manajemen-event/pendaftaran/${reg.id}`);
   return {
     success: true,
     data: { requestId: created.id },

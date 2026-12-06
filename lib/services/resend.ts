@@ -7,8 +7,6 @@ export interface SendETicketEmailParams {
   teamName: string;
   registrationCode: string;
   categoryName: string;
-  accessToken: string;
-  appBaseUrl: string;
   paymentStatus?:
     | "unpaid"
     | "pending"
@@ -29,38 +27,28 @@ export interface SendETicketEmailParams {
 }
 
 export async function sendETicketEmail(params: SendETicketEmailParams) {
-  const ticketUrl = `${params.appBaseUrl}/mrc/tiket/${params.accessToken}`;
-  const payUrl = `${params.appBaseUrl}/mrc/bayar/${params.accessToken}`;
   const status = params.paymentStatus || "pending";
 
   let headline = "Pendaftaran Berhasil Diterima";
   let subject = `Konfirmasi Pendaftaran: ${params.teamName} - ${params.categoryName}`;
   let statusBadge = `<span style="display: inline-block; padding: 4px 12px; background-color: #fef3c7; color: #b45309; font-weight: bold; border-radius: 9999px; font-size: 12px;">Status: MENUNGGU PEMBAYARAN</span>`;
-  let subtext = `Pendaftaran tim Anda untuk kategori <strong>${params.categoryName}</strong> telah berhasil disimpan. Silakan selesaikan pembayaran untuk mengonfirmasi keikutsertaan Anda.`;
-  let buttonLabel = "Akses E-Tiket & Lanjut Pembayaran";
-  let buttonUrl = payUrl;
+  let subtext = `Pendaftaran tim Anda untuk kategori <strong>${params.categoryName}</strong> telah berhasil disimpan. Hubungi panitia MRC untuk petunjuk pembayaran.`;
 
   if (status === "paid") {
     headline = "Pendaftaran Berhasil & Pembayaran Dikonfirmasi";
-    subject = `E-Tiket & Konfirmasi Pembayaran: ${params.teamName} - ${params.categoryName}`;
+    subject = `Konfirmasi Pembayaran: ${params.teamName} - ${params.categoryName}`;
     statusBadge = `<span style="display: inline-block; padding: 4px 12px; background-color: #dcfce7; color: #15803d; font-weight: bold; border-radius: 9999px; font-size: 12px;">Status: LUNAS / TERVERIFIKASI</span>`;
     subtext = `Pembayaran pendaftaran Anda untuk kategori <strong>${params.categoryName}</strong> telah berhasil diverifikasi. Selamat berlomba!`;
-    buttonLabel = "Lihat E-Tiket & QR Kokarde";
-    buttonUrl = ticketUrl;
   } else if (status === "pending_verification") {
     headline = "Bukti Pembayaran Diterima - Menunggu Verifikasi Panitia";
     subject = `Bukti Pembayaran Diterima: ${params.teamName} - ${params.categoryName}`;
     statusBadge = `<span style="display: inline-block; padding: 4px 12px; background-color: #dbeafe; color: #1e40af; font-weight: bold; border-radius: 9999px; font-size: 12px;">Status: MENUNGGU VERIFIKASI</span>`;
     subtext = `Bukti pembayaran yang Anda unggah sedang ditinjau oleh panitia pendaftaran. Anda akan menerima pemberitahuan via email setelah verifikasi selesai.`;
-    buttonLabel = "Cek Status Pendaftaran";
-    buttonUrl = payUrl;
   } else if (status === "rejected") {
     headline = "Bukti Pembayaran Memerlukan Perbaikan";
     subject = `Bukti Pembayaran Ditolak: ${params.teamName} - ${params.categoryName}`;
     statusBadge = `<span style="display: inline-block; padding: 4px 12px; background-color: #fee2e2; color: #991b1b; font-weight: bold; border-radius: 9999px; font-size: 12px;">Status: BUKTI PEMBAYARAN DITOLAK</span>`;
-    subtext = `Mohon maaf, bukti pembayaran yang Anda unggah belum dapat disetujui oleh panitia. Silakan lakukan upload ulang bukti pembayaran yang valid.`;
-    buttonLabel = "Unggah Ulang Bukti Pembayaran";
-    buttonUrl = payUrl;
+    subtext = `Panitia belum dapat menyetujui bukti pembayaran Anda. Hubungi panitia MRC untuk mengirim bukti pembayaran yang valid.`;
   }
 
   // Rekening Bank Info
@@ -143,14 +131,6 @@ export async function sendETicketEmail(params: SendETicketEmailParams) {
       ${rejectionHtml}
       ${waGroupHtml}
 
-      <div style="text-align: center; margin: 30px 0;">
-        <a href="${buttonUrl}" style="background-color: #9a5b30; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">
-          ${buttonLabel}
-        </a>
-      </div>
-
-      <p style="font-size: 12px; color: #6b7280;">Jika tombol di atas tidak bekerja, salin link berikut ke browser Anda:<br/><a href="${buttonUrl}">${buttonUrl}</a></p>
-
       <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 30px 0;" />
       <p style="font-size: 12px; color: #6b7280; text-align: center;">Panitia Minangkabau Robot Contest — SIM UKM Robotik Politeknik Negeri Padang</p>
     </div>
@@ -174,7 +154,7 @@ export async function sendETicketEmail(params: SendETicketEmailParams) {
       });
       return { success: true, provider: "resend" };
     } catch (err: unknown) {
-      console.error("Failed to send e-ticket email via Resend:", err);
+      console.error("Failed to send MRC notification via Resend:", err);
     }
   }
 
@@ -197,7 +177,7 @@ export async function sendETicketEmail(params: SendETicketEmailParams) {
 
     if (mailpitRes.ok) {
       console.log(
-        `[Mailpit REST API] E-Ticket email sent to ${params.toEmail}`,
+        `[Mailpit REST API] MRC notification sent to ${params.toEmail}`,
       );
       return { success: true, provider: "mailpit-rest" };
     }
@@ -233,12 +213,11 @@ export async function sendETicketEmail(params: SendETicketEmailParams) {
     });
 
     console.log(
-      `[Mailpit SMTP] E-Ticket email sent to ${params.toEmail} via ${smtpHost}:${smtpPort}`,
+      `[Mailpit SMTP] MRC notification sent to ${params.toEmail} via ${smtpHost}:${smtpPort}`,
     );
     return { success: true, provider: "smtp" };
   } catch (err: unknown) {
-    console.error("Failed to send e-ticket email via Mailpit/SMTP:", err);
-    console.log(`[Mock Email Log Fallback] Ticket URL: ${ticketUrl}`);
+    console.error("Failed to send MRC notification via Mailpit/SMTP:", err);
     return { success: true, mocked: true };
   }
 }

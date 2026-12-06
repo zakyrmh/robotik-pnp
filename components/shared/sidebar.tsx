@@ -20,20 +20,15 @@ import {
   UsersRound,
   Briefcase,
   Settings,
-  Trophy,
-  CalendarRange,
-  CreditCard,
   PanelLeftClose,
   PanelLeftOpen,
   History,
-  ShieldCheck,
   type LucideIcon,
 } from "lucide-react";
 import Image from "next/image";
 import { useAuth } from "@/hooks/useAuth";
 import { useMemo, useCallback } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -66,9 +61,6 @@ const moduleGroups = {
   },
   openRecruitment: {
     title: "Open Recruitment",
-  },
-  mrc: {
-    title: "Minangkabau Robot Contest",
   },
 } as const;
 
@@ -215,56 +207,6 @@ const allMenuItems = {
     module: "openRecruitment" as ModuleKey,
     adminOnly: true,
   },
-
-  mrcDashboard: {
-    title: "Dashboard MRC",
-    href: "/manajemen-event",
-    icon: LayoutDashboard,
-    module: "mrc" as ModuleKey,
-    adminOnly: false,
-  },
-  mrcPendaftaran: {
-    title: "Data Pendaftar",
-    href: "/manajemen-event/pendaftaran",
-    icon: ClipboardList,
-    module: "mrc" as ModuleKey,
-    adminOnly: false,
-  },
-  mrcPresensi: {
-    title: "Presensi & Kokarde",
-    href: "/manajemen-event/presensi",
-    icon: ClipboardCheck,
-    module: "mrc" as ModuleKey,
-    adminOnly: false,
-  },
-  mrcVerifikasi: {
-    title: "Verifikasi Lapangan",
-    href: "/manajemen-event/verifikasi",
-    icon: ShieldCheck,
-    module: "mrc" as ModuleKey,
-    adminOnly: false,
-  },
-  mrcKategori: {
-    title: "Kategori Lomba",
-    href: "/manajemen-event/kategori",
-    icon: Trophy,
-    module: "mrc" as ModuleKey,
-    adminOnly: false,
-  },
-  mrcTimeline: {
-    title: "Timeline Acara",
-    href: "/manajemen-event/timeline",
-    icon: CalendarRange,
-    module: "mrc" as ModuleKey,
-    adminOnly: false,
-  },
-  mrcPembayaran: {
-    title: "Metode Pembayaran",
-    href: "/manajemen-event/pembayaran",
-    icon: CreditCard,
-    module: "mrc" as ModuleKey,
-    adminOnly: false,
-  },
 } satisfies Record<string, MenuItem>;
 
 type MenuKey = keyof typeof allMenuItems;
@@ -303,30 +245,6 @@ const roleMenuKeys: Record<string, MenuKey[]> = {
     "manajemenKelompokCaang",
     "manajemenMagang",
   ],
-  "panitia-pendaftaran": [
-    "dashboard",
-    "mrcDashboard",
-    "mrcPendaftaran",
-    "mrcPresensi",
-    "mrcVerifikasi",
-    "mrcKategori",
-    "mrcTimeline",
-    "mrcPembayaran",
-  ],
-  "panitia-verifikasi": [
-    "dashboard",
-    "mrcDashboard",
-    "mrcPendaftaran",
-    "mrcPresensi",
-    "mrcVerifikasi",
-  ],
-  "panitia-pertandingan": [
-    "dashboard",
-    "mrcDashboard",
-    "mrcPendaftaran",
-    "mrcPresensi",
-    "mrcVerifikasi",
-  ],
   "super-admin": [
     "dashboard",
     "manajemenStruktur",
@@ -345,23 +263,15 @@ const roleMenuKeys: Record<string, MenuKey[]> = {
     "manajemenKelompokCaang",
     "manajemenMagang",
     "pengaturanOr",
-    "mrcDashboard",
-    "mrcPendaftaran",
-    "mrcPresensi",
-    "mrcVerifikasi",
-    "mrcKategori",
-    "mrcTimeline",
-    "mrcPembayaran",
   ],
 };
 
 // Urutan modul & urutan menu di dalamnya mengikuti alur kerja, bukan alfabet.
+// Kelompok Kebersihan disembunyikan dari navigasi.
 const moduleOrder: ModuleKey[] = [
   "governance",
   "kedisiplinan",
-  "kebersihan",
   "openRecruitment",
-  "mrc",
 ];
 
 const menuOrderWithinModule: Record<ModuleKey, MenuKey[]> = {
@@ -379,15 +289,6 @@ const menuOrderWithinModule: Record<ModuleKey, MenuKey[]> = {
     "manajemenKelompokCaang",
     "manajemenMagang",
     "pengaturanOr",
-  ],
-  mrc: [
-    "mrcDashboard",
-    "mrcPendaftaran",
-    "mrcPresensi",
-    "mrcVerifikasi",
-    "mrcKategori",
-    "mrcTimeline",
-    "mrcPembayaran",
   ],
 };
 
@@ -419,7 +320,7 @@ function resolveVisibleKeys(
 
 // Href yang harus dicocokkan persis: menjadi prefix bagi sub-route lain,
 // sehingga pencocokan `startsWith` akan salah menyalakan highlight.
-const EXACT_MATCH_HREFS = new Set<string>(["/dashboard", "/manajemen-event"]);
+const EXACT_MATCH_HREFS = new Set<string>(["/dashboard"]);
 
 function isActiveLink(pathname: string, href: string) {
   if (EXACT_MATCH_HREFS.has(href)) return pathname === href;
@@ -534,27 +435,21 @@ function BrandHeader({
 // ─────────────────────────────────────────────────────────────
 // NavLink — baris menu. Garis vertikal tipis di left-0 menandai
 // posisi dalam pohon modul; item aktif mengisi garis itu dengan warna brand.
-// Saat rail minimized, dirender sebagai tombol ikon terpusat + tooltip,
-// dengan indikator badge sebagai titik kecil di sudut kanan-atas ikon.
+// Saat rail minimized, dirender sebagai tombol ikon terpusat + tooltip.
 // ─────────────────────────────────────────────────────────────
 function NavLink({
   itemKey,
   isActive,
   collapsed,
-  badgeCount,
-  badgeTone = "default",
   onClick,
 }: {
   itemKey: MenuKey;
   isActive: boolean;
   collapsed: boolean;
-  badgeCount?: number;
-  badgeTone?: "default" | "warning";
   onClick?: () => void;
 }) {
   const item = allMenuItems[itemKey];
   const Icon: LucideIcon = item.icon;
-  const hasBadge = typeof badgeCount === "number" && badgeCount > 0;
 
   if (collapsed) {
     return (
@@ -564,11 +459,7 @@ function NavLink({
             href={item.href}
             onClick={onClick}
             aria-current={isActive ? "page" : undefined}
-            aria-label={
-              hasBadge
-                ? `${item.title} — ${badgeCount} item menunggu tindakan`
-                : item.title
-            }
+            aria-label={item.title}
             className={cn(
               "relative mx-auto flex size-9 items-center justify-center rounded-md transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               isActive
@@ -577,15 +468,6 @@ function NavLink({
             )}
           >
             <Icon size={18} aria-hidden="true" />
-            {hasBadge && (
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "absolute top-1.5 right-1.5 size-2 rounded-full",
-                  badgeTone === "warning" ? "bg-warning" : "bg-primary",
-                )}
-              />
-            )}
           </Link>
         </TooltipTrigger>
         <TooltipContent side="right">{item.title}</TooltipContent>
@@ -616,29 +498,8 @@ function NavLink({
         aria-hidden="true"
       />
       <span className="truncate">{item.title}</span>
-      {hasBadge && (
-        <Badge
-          variant={badgeTone === "warning" ? "secondary" : "default"}
-          className={cn(
-            "ml-auto h-5 min-w-5 justify-center rounded-full px-1.5 font-mono text-micro font-semibold tabular-nums",
-            badgeTone === "warning" &&
-              "border border-warning/30 bg-warning-soft text-warning",
-            badgeTone === "default" && "bg-primary text-primary-foreground",
-          )}
-          aria-label={`${badgeCount} item menunggu tindakan`}
-        >
-          {badgeCount! > 99 ? "99+" : badgeCount}
-        </Badge>
-      )}
     </Link>
   );
-}
-
-// Nada badge per-item: dua menu ini menandakan pekerjaan yang menunggu tindakan.
-function badgeToneFor(key: MenuKey): "default" | "warning" {
-  return key === "kedisiplinan" || key === "mrcPendaftaran"
-    ? "warning"
-    : "default";
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -652,14 +513,12 @@ function ModuleSectionBlock({
   pathname,
   collapsed,
   isFirst,
-  badgeCounts,
   onNavigate,
 }: {
   section: ModuleSection;
   pathname: string;
   collapsed: boolean;
   isFirst: boolean;
-  badgeCounts?: Partial<Record<MenuKey, number>>;
   onNavigate?: () => void;
 }) {
   const group = moduleGroups[section.module];
@@ -683,8 +542,6 @@ function ModuleSectionBlock({
               itemKey={key}
               isActive={isActiveLink(pathname, allMenuItems[key].href)}
               collapsed
-              badgeCount={badgeCounts?.[key]}
-              badgeTone={badgeToneFor(key)}
               onClick={onNavigate}
             />
           ))}
@@ -725,8 +582,6 @@ function ModuleSectionBlock({
             itemKey={key}
             isActive={isActiveLink(pathname, allMenuItems[key].href)}
             collapsed={false}
-            badgeCount={badgeCounts?.[key]}
-            badgeTone={badgeToneFor(key)}
             onClick={onNavigate}
           />
         ))}
@@ -778,14 +633,12 @@ function SidebarNav({
   loading,
   pathname,
   collapsed,
-  badgeCounts,
   onNavigate,
 }: {
   sections: ModuleSection[];
   loading: boolean;
   pathname: string;
   collapsed: boolean;
-  badgeCounts?: Partial<Record<MenuKey, number>>;
   onNavigate?: () => void;
 }) {
   return (
@@ -805,7 +658,6 @@ function SidebarNav({
                 pathname={pathname}
                 collapsed={collapsed}
                 isFirst={index === 0}
-                badgeCounts={badgeCounts}
                 onNavigate={onNavigate}
               />
             ))}
@@ -873,12 +725,7 @@ function CollapseToggle({
   );
 }
 
-export function Sidebar({
-  badgeCounts,
-}: {
-  /** Jumlah item menunggu tindakan per menu (ditentukan server di layout). */
-  badgeCounts?: Partial<Record<MenuKey, number>>;
-} = {}) {
+export function Sidebar() {
   const pathname = usePathname();
   const { user, loading } = useAuth();
   const reduceMotion = useReducedMotion();
@@ -948,7 +795,6 @@ export function Sidebar({
             loading={loading}
             pathname={pathname}
             collapsed={collapsed}
-            badgeCounts={badgeCounts}
           />
 
           {collapsed && (
@@ -987,7 +833,6 @@ export function Sidebar({
               loading={loading}
               pathname={pathname}
               collapsed={false}
-              badgeCounts={badgeCounts}
               onNavigate={handleNavigate}
             />
           </div>

@@ -177,6 +177,8 @@ describe("submitRegistrationChangeRequestAction", () => {
     );
     expect(res.success).toBe(true);
     if (res.success) expect(res.data).toEqual({ requestId: "req-1" });
-    expect(mockRevalidatePath).toHaveBeenCalledWith("/mrc/tiket/tok");
+    expect(mockRevalidatePath).toHaveBeenCalledWith(
+      "/manajemen-event/pendaftaran/reg-1",
+    );
   });
 });

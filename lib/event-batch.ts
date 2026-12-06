@@ -27,41 +27,8 @@ function inRange(
 }
 
 /**
- * Mengecek apakah timeline resmi MRC sudah dirilis ke publik.
- * Sebelum tanggal rilis, timeline publik di /mrc menampilkan "Coming Soon".
- */
-export function isTimelineReleased(
-  settings: EventSettings | null | undefined,
-  now: Date = new Date(),
-): boolean {
-  if (!settings) return false;
-  if (settings.timeline_release_date) {
-    const rel = Date.parse(settings.timeline_release_date);
-    if (!Number.isNaN(rel)) {
-      return now.getTime() >= rel;
-    }
-  }
-  return Boolean(settings.batch1_start);
-}
-
-/**
- * Rentang Pendaftaran Batch 2 disembunyikan sepenuhnya sampai Batch 1 berakhir
- * atau Pendaftaran Batch 2 dimulai.
- */
-export function isBatch2Visible(
-  settings: EventSettings | null | undefined,
-  now: Date = new Date(),
-): boolean {
-  if (!settings?.batch2_start || !settings?.batch2_end) return false;
-  if (!settings.batch1_end) return true;
-  const t = now.getTime();
-  const b1End = Date.parse(settings.batch1_end);
-  return !Number.isNaN(b1End) && t >= b1End;
-}
-
-/**
  * Menentukan fase pendaftaran/acara saat ini dari settings global.
- * Dipakai untuk countdown hero, status tombol daftar, dan penentuan biaya.
+ * Dipakai untuk menentukan batch aktif dan biaya pendaftaran.
  */
 export function getBatchPhase(
   settings: EventSettings | null | undefined,
@@ -190,16 +157,4 @@ export function getCategoryBatchFee(
 export const BATCH_LABELS: Record<RegistrationBatch, string> = {
   batch1: "Batch 1",
   batch2: "Batch 2",
-};
-
-export const PHASE_LABELS: Record<BatchPhase["phase"], string> = {
-  "coming-soon": "Timeline Resmi Rilis",
-  "before-batch1": "Pendaftaran Batch 1 segera dibuka",
-  "batch1-open": "Penutupan Pendaftaran Batch 1",
-  "between-batches": "Pendaftaran Batch 2 segera dibuka",
-  "batch2-open": "Penutupan Pendaftaran Batch 2",
-  "before-event": "Hari-H Pelaksanaan Lomba",
-  "event-ongoing": "Acara sedang berlangsung",
-  "event-ended": "Acara telah selesai",
-  unconfigured: "Jadwal menyusul",
 };

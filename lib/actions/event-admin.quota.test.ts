@@ -17,7 +17,6 @@ const { mockRevalidatePath, mockRpc } = vi.hoisted(() => ({
 
 vi.mock("next/cache", () => ({
   revalidatePath: mockRevalidatePath,
-  updateTag: vi.fn(),
   unstable_cache: (fn: unknown) => fn,
 }));
 

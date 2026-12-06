@@ -237,7 +237,7 @@ export function RegistrationDetailView({
       {/* ── Header Top Nav & Identity ── */}
       <div className="space-y-4">
         <Link
-          href="/manajemen-event/pendaftaran"
+          href="https://mrc.robotik-pnp.com/admin/pendaftar"
           className="inline-flex min-h-[44px] items-center gap-2 text-xs sm:text-sm font-semibold text-primary hover:underline"
         >
           <ArrowLeft className="size-4" aria-hidden="true" />
@@ -428,30 +428,6 @@ export function RegistrationDetailView({
                 </div>
               )}
             </dl>
-          </section>
-
-          {/* Box 2: Quick Links */}
-          <section className="rounded-lg border border-border bg-card p-5 space-y-3 shadow-xs">
-            <h2 className="font-display text-sm font-bold text-foreground">
-              Akses E-Ticket & Kokarde
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              Halaman e-ticket publik yang dikirim ke tim via email setelah
-              pembayaran lunas.
-            </p>
-            <a
-              href={`/mrc/tiket/${reg.access_token}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md border border-border bg-secondary px-4 py-2 text-xs font-semibold text-foreground hover:bg-secondary/80 transition-colors"
-            >
-              <FileText className="size-4 text-primary" aria-hidden="true" />
-              <span>Buka Halaman E-Ticket Publik</span>
-              <ExternalLink
-                className="size-3.5 text-muted-foreground"
-                aria-hidden="true"
-              />
-            </a>
           </section>
         </div>
 

@@ -6,11 +6,7 @@ vi.mock("server-only", () => ({}));
 /**
  * Regresi kuota MRC:
  *
- * 1. Halaman /mrc di-prerender statis (ISR) dan dulu TIDAK pernah di-revalidate
- *    oleh jalur pendaftaran -> kategori penuh tetap tampak punya slot. Setiap
- *    mutasi yang mengubah penahanan slot WAJIB memanggil `revalidatePath("/mrc")`.
- *
- * 2. Over-booking kuota terjadi karena transisi ke status permanen
+ * Over-booking kuota terjadi karena transisi ke status permanen
  *    ('pending_verification'/'paid') tidak dicek kuota & masa tahan. Test ini
  *    mengunci bahwa `submitManualPaymentProofAction` memakai RPC atomik
  *    `reserve_slot_for_payment` (bukan update polos) dan menerjemahkan error
@@ -126,20 +122,6 @@ describe("event-registration: penegakan kuota pada upload bukti bayar", () => {
       p_access_token: "access-token-abc",
       p_proof_url: PROOF_URL,
     });
-  });
-
-  it("memanggil revalidatePath('/mrc') setelah sukses (kuota publik segar)", async () => {
-    mockRpc.mockResolvedValueOnce({ data: "reg-1", error: null });
-
-    const res = await submitManualPaymentProofAction(
-      "access-token-abc",
-      PROOF_URL,
-    );
-
-    expect(res.success).toBe(true);
-    const calledPaths = mockRevalidatePath.mock.calls.map((c) => c[0]);
-    expect(calledPaths).toContain("/mrc");
-    expect(calledPaths).toContain("/manajemen-event");
   });
 
   it("menolak dengan pesan kuota penuh saat RPC melempar quota_full", async () => {

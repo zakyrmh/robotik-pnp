@@ -9,9 +9,7 @@ import type { BankAccount, EventSettings } from "@/types/event-registration";
  *    `bank_account_holder`) bila salah satunya terisi.
  * 3. Array kosong bila tidak ada konfigurasi.
  *
- * Dipakai bersama oleh formulir pembayaran (`qris-payment-view`) dan halaman
- * admin (penetapan rekening tujuan) agar sumber data konsisten. Tidak ada
- * nilai dummy — bila panitia belum mengonfigurasi rekening, kembalikan [].
+ * Dipakai pada halaman admin untuk penetapan rekening tujuan.
  */
 export function resolveBankAccounts(
   settings:

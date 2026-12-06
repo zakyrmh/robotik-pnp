@@ -23,7 +23,7 @@ export default function robots(): MetadataRoute.Robots {
         "/manajemen-caang",
         "/manajemen-kelompok",
         "/manajemen-struktur",
-        "/manajemen-event",
+        "/manajemen-event/pendaftaran/",
         "/pengaturan-or",
         "/piket",
         "/tugas",

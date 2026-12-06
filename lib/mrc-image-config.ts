@@ -1,11 +1,8 @@
 /**
  * Konfigurasi validasi gambar MRC — SINGLE SOURCE OF TRUTH.
  *
- * Dipakai oleh:
- * - Client (`components/event/registration-form.tsx`): validasi awal tipe/ukuran
- *   + konversi HEIC via `heic2any` + kompresi ringan via `browser-image-compression`.
- * - Server (`lib/server/mrc-image-pipeline.ts`): validasi ulang otoritatif berbasis
- *   magic bytes (`file-type`), proses final via `sharp`, upload ke Cloudflare R2.
+ * Pipeline server (`lib/server/mrc-image-pipeline.ts`) memvalidasi magic bytes,
+ * memproses gambar dengan `sharp`, dan mengunggahnya ke Cloudflare R2.
  *
  * JANGAN pernah memercayai `File.type` dari browser di server — nilai tersebut
  * diisi oleh client dan mudah dipalsukan. Server selalu memakai hasil
