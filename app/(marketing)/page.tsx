@@ -108,10 +108,7 @@ export default async function HomePage() {
         }}
       />
       {/* 1. Hero Section */}
-      <HeroSection
-        activeMemberCount={memberCount}
-        totalAchievements={achievementCount}
-      />
+      <HeroSection />
 
       {/* 1.5 Section Pendaftaran Calon Anggota Baru */}
       <RecruitmentSection
@@ -138,7 +135,7 @@ export default async function HomePage() {
       {/* 5. Alur Kegiatan */}
       <TimelineSection />
 
-      {/* 6. CTA Section */}
+      {/* 6. Sponsor dan Kemitraan */}
       <CtaSection />
     </div>
   );

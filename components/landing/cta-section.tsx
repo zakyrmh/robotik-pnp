@@ -27,37 +27,27 @@ export function CtaSection() {
               transition={{ duration: 0.5 }}
               className="lg:col-span-7 space-y-5"
             >
-              <span className="font-mono text-xs uppercase tracking-wider text-accent-strong font-semibold block">
-                PELUANG BERGABUNG
-              </span>
-
               <h2 className="font-display font-bold text-2xl sm:text-4xl lg:text-5xl tracking-tight text-foreground text-balance">
-                Bergabung Bersama{" "}
+                Bermitra dengan{" "}
                 <span className="text-primary">UKM Robotik PNP</span>
               </h2>
 
               <p className="font-body text-sm sm:text-base text-muted-foreground leading-relaxed max-w-xl text-pretty">
-                Wadah terbuka bagi mahasiswa Politeknik Negeri Padang yang
-                bertekad mendalami perancangan mekanik, sistem elektronika, dan
-                kecerdasan buatan. Siapkan diri untuk berkolaborasi dan
-                berkompetisi di arena nasional.
+                Kami mengundang perusahaan dan lembaga untuk mendukung tim
+                mahasiswa melalui sponsor kompetisi atau menjajaki kerja sama
+                dalam riset, pengembangan robot, dan pelatihan robotika.
               </p>
 
-              {/* Action Buttons */}
-              <div className="flex flex-wrap items-center gap-3.5 pt-2">
-                <Link
-                  href="/register"
-                  className="inline-flex items-center justify-center gap-2 font-body font-medium text-sm px-6 py-3.5 bg-primary hover:bg-primary-hover text-primary-foreground rounded-md shadow-xs transition-all active:scale-[0.98] min-h-[44px] group"
-                >
-                  <span>Daftar Anggota Baru</span>
-                  <ArrowRight className="size-4 group-hover:translate-x-0.5 transition-transform" />
-                </Link>
-
+              <div className="pt-2">
                 <Link
                   href="/hubungi-kami"
-                  className="inline-flex items-center justify-center gap-2 font-body font-medium text-sm px-6 py-3.5 border border-border bg-card hover:bg-muted text-foreground rounded-md shadow-2xs transition-all active:scale-[0.98] min-h-[44px]"
+                  className="inline-flex items-center justify-center gap-2 font-body font-medium text-sm px-6 py-3.5 bg-primary hover:bg-primary-hover text-primary-foreground rounded-md shadow-xs transition-all active:scale-[0.98] min-h-[44px] group"
                 >
-                  <span>Hubungi Sekretariat</span>
+                  <span>Diskusikan Kerja Sama</span>
+                  <ArrowRight
+                    aria-hidden="true"
+                    className="size-4 shrink-0 group-hover:translate-x-0.5 transition-transform"
+                  />
                 </Link>
               </div>
             </motion.div>

@@ -231,14 +231,31 @@ export function DivisionsSection({
             </motion.div>
           ))}
 
-          {/* Closing Card (Completing 6-grid layout on desktop) */}
+          {/* KKI teaser */}
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             animate={inView ? { opacity: 1, y: 0 } : {}}
-            transition={{ duration: 0.5, delay: 5 * 0.08 }}
-            className="bg-primary/5 dark:bg-primary/10 border border-dashed border-primary/30 rounded-xl p-6 sm:p-7 flex flex-col justify-between"
+            transition={{
+              duration: 0.5,
+              delay: renderedDivisions.length * 0.08,
+            }}
+            className="grid min-h-40 place-items-center rounded-xl border border-dashed border-primary/30 bg-primary/5 p-6 text-center dark:bg-primary/10 sm:p-7"
           >
-            <div>
+            <h3 className="font-display text-xl font-bold text-foreground sm:text-2xl">
+              New Division Team
+            </h3>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            animate={inView ? { opacity: 1, y: 0 } : {}}
+            transition={{
+              duration: 0.5,
+              delay: (renderedDivisions.length + 1) * 0.08,
+            }}
+            className="col-span-full flex flex-col gap-6 rounded-xl border border-dashed border-primary/30 bg-primary/5 p-6 dark:bg-primary/10 sm:p-7 md:flex-row md:items-center md:justify-between"
+          >
+            <div className="max-w-xl">
               <div className="size-10 rounded-lg bg-primary text-primary-foreground flex items-center justify-center mb-4">
                 <Layers className="size-5" />
               </div>
@@ -252,7 +269,7 @@ export function DivisionsSection({
               </p>
             </div>
 
-            <div className="pt-6">
+            <div className="shrink-0">
               <Link
                 href="/register"
                 className="inline-flex items-center justify-center gap-2 w-full font-body font-medium text-sm px-4 py-3 bg-primary hover:bg-primary-hover text-primary-foreground rounded-md shadow-xs transition-all active:scale-[0.98] min-h-[44px]"

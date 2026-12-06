@@ -131,7 +131,7 @@ export function RecruitmentSection({
               <p className="text-muted-foreground text-sm sm:text-base leading-relaxed max-w-xl">
                 Bergabunglah bersama keluarga besar UKM Robotik Politeknik
                 Negeri Padang. Asah skill hardware, software, mekanik, serta
-                kompetisi tingkat nasional KRI.
+                kompetisi tingkat nasional KRI, KKI, dan KRTI.
               </p>
 
               {(startDate || endDate) && (
