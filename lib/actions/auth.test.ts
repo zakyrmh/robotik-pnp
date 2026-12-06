@@ -512,8 +512,8 @@ describe("B. Server Action: login()", () => {
     expect(mockRedirectCalled).toBe(false);
   });
 
-  // --- Test Case: Login dengan password bocor (HIBP) ---
-  it("[TC-L7] Password bocor (pwned) → login ditolak, user diarahkan reset password", async () => {
+  // --- Test Case: Login untuk akun dengan password lama ---
+  it("[TC-L7] Password lama yang terdeteksi bocor tetap bisa dipakai jika Supabase menerima login", async () => {
     mockPwnedResult = { isPwned: true, occurrences: 5678 };
 
     const fd = createFormData({
@@ -524,24 +524,6 @@ describe("B. Server Action: login()", () => {
 
     const result = await login(null, fd);
 
-    expect(result?.error).toContain("kebocoran data");
-    expect(result?.error).toContain("Lupa Password");
-    expect(mockRedirectCalled).toBe(false);
-  });
-
-  // --- Test Case: HIBP API gagal saat login → fail-open ---
-  it("[TC-L8] HIBP API gagal saat login → fail-open, login tetap lanjut", async () => {
-    mockPwnedShouldThrow = true;
-
-    const fd = createFormData({
-      email: "zaky@robotik.org",
-      password: VALID_PASSWORD,
-      captchaToken: VALID_CAPTCHA_TOKEN,
-    });
-
-    const result = await login(null, fd);
-
-    // Harus tetap lanjut ke signIn (tidak diblokir oleh HIBP failure)
     expect(result?.error).toBeUndefined();
     expect(mockRedirectCalled).toBe(true);
     expect(mockRedirectTarget).toBe("/dashboard");

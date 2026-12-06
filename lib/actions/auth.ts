@@ -19,6 +19,7 @@ import {
   updatePasswordSchema,
   confirmRecoverySchema,
 } from "@/lib/schemas/auth";
+import { validateSafeRedirect } from "@/lib/auth/redirect";
 
 async function getClientIp(): Promise<string> {
   const headerList = await headers();
@@ -170,23 +171,6 @@ export async function login(prevState: RegisterState, formData: FormData) {
     return { error: validation.error.issues[0].message };
   }
 
-  // Cek password bocor via HaveIBeenPwned sebelum login
-  try {
-    const { isPwned, occurrences } = await checkPasswordPwned(
-      validation.data.password,
-    );
-    if (isPwned) {
-      return {
-        error: `Password Anda terdeteksi dalam ${occurrences.toLocaleString(
-          "id-ID",
-        )} kebocoran data. Demi keamanan akun, silakan reset password Anda melalui menu "Lupa Password".`,
-      };
-    }
-  } catch (err) {
-    // Fail-open: kalau API HIBP tidak bisa diakses, tetap izinkan login
-    console.error("[HIBP] Gagal mengecek password bocor saat login:", err);
-  }
-
   const supabase = await createClient();
 
   // Token Turnstile dikirim ke Supabase — token one-time use.
@@ -208,8 +192,11 @@ export async function login(prevState: RegisterState, formData: FormData) {
     return { error: error.message };
   }
 
+  const nextTarget = validateSafeRedirect(
+    (formData.get("next") as string | null) ?? null,
+  );
   revalidatePath("/", "layout");
-  redirect("/dashboard");
+  redirect(nextTarget);
 }
 
 // ============================================================

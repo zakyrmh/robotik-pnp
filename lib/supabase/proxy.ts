@@ -2,6 +2,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isEventCommittee } from "@/lib/event-rbac";
+import { withSharedCookieOptions } from "@/lib/supabase/cookie-options";
+import {
+  isAllowedAbsoluteRedirect,
+  validateSafeRedirect,
+} from "@/lib/auth/redirect";
 
 // Rate limiting cache (in-memory)
 const ipCache = new Map<string, { count: number; resetTime: number }>();
@@ -72,7 +77,11 @@ export async function updateSession(request: NextRequest) {
           );
           // Set cookies pada response yang sudah ada (JANGAN buat NextResponse baru)
           cookiesToSet.forEach(({ name, value, options }) =>
-            supabaseResponse.cookies.set(name, value, options),
+            supabaseResponse.cookies.set(
+              name,
+              value,
+              withSharedCookieOptions(options),
+            ),
           );
         },
       },
@@ -96,7 +105,6 @@ export async function updateSession(request: NextRequest) {
     "/piket",
     "/manajemen-kelompok",
     "/manajemen-caang",
-    "/manajemen-event",
     "/settings",
   ];
   const protectedRoutes = [
@@ -114,7 +122,11 @@ export async function updateSession(request: NextRequest) {
     return path === route || path.startsWith(route + "/");
   };
 
-  const isProtectedRoute = protectedRoutes.some((r) => matchRoute(pathname, r));
+  const isEventRegistrationDetail =
+    /^\/manajemen-event\/pendaftaran\/[^/]+\/?$/.test(pathname);
+  const isProtectedRoute =
+    isEventRegistrationDetail ||
+    protectedRoutes.some((r) => matchRoute(pathname, r));
   const isAuthRoute = authRoutes.some((r) => matchRoute(pathname, r));
   const isUpdatePasswordRoute = matchRoute(pathname, "/update-password");
 
@@ -191,9 +203,8 @@ export async function updateSession(request: NextRequest) {
   // Kasus: User Sudah Login
   if (user && profile) {
     let targetRoute: string | null = null;
-    const isEventManagementRoute = matchRoute(pathname, "/manajemen-event");
 
-    if (isEventManagementRoute) {
+    if (isEventRegistrationDetail) {
       if (!isEventCommittee(profile.role, profile.role_event)) {
         targetRoute = "/dashboard";
       }
@@ -284,6 +295,17 @@ export async function updateSession(request: NextRequest) {
         matchRoute(pathname, "/deleted")
       ) {
         targetRoute = "/dashboard";
+      }
+    }
+
+    if (targetRoute === "/dashboard" && pathname === "/login") {
+      const nextParam = request.nextUrl.searchParams.get("next");
+      if (nextParam) {
+        const safeNext = validateSafeRedirect(nextParam);
+        if (isAllowedAbsoluteRedirect(safeNext)) {
+          return NextResponse.redirect(safeNext);
+        }
+        return NextResponse.redirect(new URL(safeNext, request.url));
       }
     }
 

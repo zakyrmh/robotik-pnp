@@ -1,13 +1,15 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 import { type EmailOtpType } from "@supabase/supabase-js";
+import { withSharedCookieOptions } from "@/lib/supabase/cookie-options";
+import { validateSafeRedirect } from "@/lib/auth/redirect";
 
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
   const tokenHash = searchParams.get("token_hash");
   const type = searchParams.get("type") as EmailOtpType | null;
-  const next = searchParams.get("next") ?? "/verified";
+  const next = validateSafeRedirect(searchParams.get("next"), "/verified");
   const errorParam = searchParams.get("error");
   const errorDescription = searchParams.get("error_description");
 
@@ -28,7 +30,7 @@ export async function GET(request: NextRequest) {
             request.cookies.set(name, value),
           );
           cookiesToSet.forEach(({ name, value, options }) =>
-            response.cookies.set(name, value, options),
+            response.cookies.set(name, value, withSharedCookieOptions(options)),
           );
         },
       },

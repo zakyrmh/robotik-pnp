@@ -50,6 +50,13 @@ function LoginMessage() {
   );
 }
 
+function LoginNextInput() {
+  const searchParams = useSearchParams();
+  const next = searchParams.get("next") ?? "";
+
+  return <input type="hidden" name="next" value={next} />;
+}
+
 export function LoginForm() {
   const [state, action, isPending] = useActionState(login, null);
   const [showPassword, setShowPassword] = useState(false);
@@ -84,6 +91,9 @@ export function LoginForm() {
 
         <form action={action} className="flex flex-col gap-4">
           <input type="hidden" name="captchaToken" value={captchaToken} />
+          <Suspense fallback={null}>
+            <LoginNextInput />
+          </Suspense>
 
           <FieldGroup className="gap-4">
             <Field data-disabled={isPending}>
