@@ -1,5 +1,8 @@
 import { vi, describe, it, expect, beforeEach } from "vitest";
+import { revalidatePath } from "next/cache";
 import { getOrSettings, saveOrSettings } from "./or-settings";
+
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 const { mockSupabase } = vi.hoisted(() => {
   return {
@@ -76,6 +79,7 @@ describe("OR Settings Server Actions", () => {
       const res = await saveOrSettings({ periode_recruitment: "OR-22" });
       expect(res.success).toBe(false);
       expect(res.error?.code).toBe("FORBIDDEN");
+      expect(revalidatePath).not.toHaveBeenCalled();
     });
 
     it("should reject if periode_recruitment is empty", async () => {
@@ -139,6 +143,7 @@ describe("OR Settings Server Actions", () => {
       expect(res.success).toBe(true);
       expect(res.data?.periode_recruitment).toBe("OR-22");
       expect(res.data?.biaya_pendaftaran).toBe(15000);
+      expect(revalidatePath).toHaveBeenCalledWith("/");
     });
   });
 });
