@@ -1,8 +1,8 @@
+import { siteUrl } from "@/lib/site-url";
 import type { Metadata } from "next";
 import { Inter, Plus_Jakarta_Sans, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
-import { InitialLoader } from "@/components/shared/initial-loader";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Toaster } from "sonner";
@@ -33,11 +33,7 @@ export const metadata: Metadata = {
   },
   description:
     "Unit Kegiatan Mahasiswa Robotika Politeknik Negeri Padang. Pusat riset, perancangan, dan fabrikasi robot kompetisi Kontes Robot Indonesia (KRI).",
-  metadataBase: new URL(
-    process.env.SITE_URL ||
-      process.env.NEXT_PUBLIC_SITE_URL ||
-      "https://robotik-pnp.vercel.app",
-  ),
+  metadataBase: new URL(siteUrl),
   keywords: [
     "UKM Robotik PNP",
     "Robotik PNP",
@@ -59,7 +55,7 @@ export const metadata: Metadata = {
     title: "UKM Robotik Politeknik Negeri Padang",
     description:
       "No Victory Without Sacrifice. Wadah pengembangan mekatronika, elektronika, dan sistem cerdas otonom.",
-    url: "https://robotik-pnp.vercel.app/",
+    url: "/",
     siteName: "UKM Robotik PNP",
     locale: "id_ID",
     type: "website",
@@ -133,7 +129,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col bg-background text-foreground transition-colors duration-200">
         <RecoveryHashListener />
-        <InitialLoader>{children}</InitialLoader>
+        {children}
         <Toaster position="bottom-right" closeButton richColors />
         <Analytics />
         <SpeedInsights />

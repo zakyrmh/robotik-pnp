@@ -1,53 +1,47 @@
+import { siteUrl } from "@/lib/site-url";
 import type { MetadataRoute } from "next";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = (
-    process.env.SITE_URL ||
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    "https://robotik-pnp.vercel.app"
-  ).replace(/\/$/, "");
-
   // 1. Static marketing pages
   const staticPages: MetadataRoute.Sitemap = [
     {
-      url: `${baseUrl}/`,
-      lastModified: new Date(),
+      url: `${siteUrl}/`,
       changeFrequency: "daily",
       priority: 1.0,
     },
     {
-      url: `${baseUrl}/profil`,
+      url: `${siteUrl}/profil`,
       lastModified: new Date(),
       changeFrequency: "monthly",
       priority: 0.8,
     },
     {
-      url: `${baseUrl}/divisi`,
+      url: `${siteUrl}/divisi`,
       lastModified: new Date(),
       changeFrequency: "monthly",
       priority: 0.8,
     },
     {
-      url: `${baseUrl}/prestasi`,
+      url: `${siteUrl}/prestasi`,
       lastModified: new Date(),
       changeFrequency: "weekly",
       priority: 0.8,
     },
     {
-      url: `${baseUrl}/keanggotaan`,
+      url: `${siteUrl}/keanggotaan`,
       lastModified: new Date(),
       changeFrequency: "weekly",
       priority: 0.9,
     },
     {
-      url: `${baseUrl}/artikel`,
+      url: `${siteUrl}/artikel`,
       lastModified: new Date(),
       changeFrequency: "daily",
       priority: 0.8,
     },
     {
-      url: `${baseUrl}/hubungi-kami`,
+      url: `${siteUrl}/hubungi-kami`,
       lastModified: new Date(),
       changeFrequency: "yearly",
       priority: 0.5,
@@ -80,7 +74,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           ];
 
     divisionPages = divisionSlugs.map((item) => ({
-      url: `${baseUrl}/divisi/${item.slug}`,
+      url: `${siteUrl}/divisi/${item.slug}`,
       lastModified: item.lastModified,
       changeFrequency: "monthly",
       priority: 0.7,
@@ -90,7 +84,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Hard fallback to guarantee division pages are present
     const slugs = ["krai", "krsbi-b", "krsbi-h", "krsti", "krsri"];
     divisionPages = slugs.map((slug) => ({
-      url: `${baseUrl}/divisi/${slug}`,
+      url: `${siteUrl}/divisi/${slug}`,
       lastModified: new Date(),
       changeFrequency: "monthly",
       priority: 0.7,
@@ -107,7 +101,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     if (dbArticles && dbArticles.length > 0) {
       articlePages = dbArticles.map((article) => ({
-        url: `${baseUrl}/artikel/${article.slug}`,
+        url: `${siteUrl}/artikel/${article.slug}`,
         lastModified: article.updated_at
           ? new Date(article.updated_at)
           : new Date(),
