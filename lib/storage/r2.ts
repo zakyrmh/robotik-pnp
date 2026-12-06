@@ -5,27 +5,14 @@ import {
   GetObjectCommand,
 } from "@aws-sdk/client-s3";
 
-// ============================================================
-// S3 Client Factory — auto-switch MinIO (dev) ↔ Cloudflare R2 (prod)
-//
-// Logic prioritas endpoint:
-//   1. S3_DEV_ENDPOINT diset  → MinIO / S3-compatible emulator (development)
-//   2. CLOUDFLARE_ACCOUNT_ID diset → Cloudflare R2 production endpoint
-//   3. Keduanya kosong         → throw error dengan pesan informatif
-//
-// Credentials (CLOUDFLARE_R2_ACCESS_KEY_ID / SECRET_ACCESS_KEY) dipakai
-// untuk keduanya — di MinIO ini adalah MINIO_ROOT_USER / MINIO_ROOT_PASSWORD.
-// ============================================================
-
-type S3Mode = "minio" | "r2";
+type S3Mode = "local" | "r2";
 
 function resolveS3Config(): { endpoint: string; mode: S3Mode } {
   const devEndpoint = process.env.S3_DEV_ENDPOINT?.trim();
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID?.trim();
 
   if (devEndpoint) {
-    // Mode MinIO / S3-compatible local emulator
-    return { endpoint: devEndpoint, mode: "minio" };
+    return { endpoint: devEndpoint, mode: "local" };
   }
 
   if (accountId) {
@@ -39,37 +26,40 @@ function resolveS3Config(): { endpoint: string; mode: S3Mode } {
   throw new Error(
     [
       "Konfigurasi storage belum lengkap. Pilih salah satu:",
-      "  · Development (MinIO): set S3_DEV_ENDPOINT=http://127.0.0.1:9000 di .env.local",
+      "  · Development (Garage): set S3_DEV_ENDPOINT=http://127.0.0.1:3900 di .env",
       "  · Production (R2)    : set CLOUDFLARE_ACCOUNT_ID=<account-id> di .env",
     ].join("\n"),
   );
 }
 
 function getR2Client(): S3Client {
-  const accessKeyId = process.env.CLOUDFLARE_R2_ACCESS_KEY_ID;
-  const secretAccessKey = process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY;
+  const { endpoint, mode } = resolveS3Config();
+  const local = mode === "local";
+  const accessKeyId = local
+    ? process.env.S3_DEV_ACCESS_KEY_ID
+    : process.env.CLOUDFLARE_R2_ACCESS_KEY_ID;
+  const secretAccessKey = local
+    ? process.env.S3_DEV_SECRET_ACCESS_KEY
+    : process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY;
 
   if (!accessKeyId || !secretAccessKey) {
     throw new Error(
-      "CLOUDFLARE_R2_ACCESS_KEY_ID dan CLOUDFLARE_R2_SECRET_ACCESS_KEY belum diset.\n" +
-        "Untuk MinIO: gunakan MINIO_ROOT_USER / MINIO_ROOT_PASSWORD sebagai nilainya.",
+      local
+        ? "S3_DEV_ACCESS_KEY_ID dan S3_DEV_SECRET_ACCESS_KEY belum diset."
+        : "CLOUDFLARE_R2_ACCESS_KEY_ID dan CLOUDFLARE_R2_SECRET_ACCESS_KEY belum diset.",
     );
   }
 
-  const { endpoint, mode } = resolveS3Config();
-
   return new S3Client({
-    region: mode === "minio" ? "us-east-1" : "auto", // MinIO membutuhkan region eksplisit
+    region: local ? process.env.S3_DEV_REGION?.trim() || "garage" : "auto",
     endpoint,
     credentials: { accessKeyId, secretAccessKey },
-    // MinIO butuh forcePathStyle=true agar bucket name masuk ke path URL
-    // bukan subdomain (http://localhost:9000/bucket vs http://bucket.localhost:9000)
-    forcePathStyle: mode === "minio",
+    forcePathStyle: local,
   });
 }
 
 // ============================================================
-// Upload file ke bucket (MinIO atau R2)
+// Upload file ke bucket (Garage atau R2)
 // @returns Public URL dari file yang diunggah
 // ============================================================
 export async function uploadToR2(params: {
@@ -136,11 +126,11 @@ export async function deleteFromR2(key: string): Promise<boolean> {
 }
 
 // ============================================================
-// Konversi R2/MinIO key → URL yang dapat diakses browser.
+// Konversi object key → URL yang dapat diakses browser.
 //
 // Priority:
 //   1. CLOUDFLARE_R2_PUBLIC_URL diset dan bukan .r2.dev
-//      → pakai domain kustom (termasuk URL MinIO: http://localhost:9000/bucket)
+//      → pakai domain kustom
 //   2. Fallback → Next.js internal API proxy  /api/r2/{key}
 //      (menghindari ISP throttle terhadap .r2.dev)
 // ============================================================
