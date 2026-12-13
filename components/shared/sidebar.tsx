@@ -18,6 +18,7 @@ import {
   ClipboardCheck,
   Users,
   UsersRound,
+  UserCheck,
   Briefcase,
   Settings,
   PanelLeftClose,
@@ -118,10 +119,24 @@ const allMenuItems = {
     module: "kedisiplinan" as ModuleKey,
     adminOnly: false,
   },
-  presensi: {
-    title: "Presensi",
+  presensiSaya: {
+    title: "Presensi Saya",
     href: "/presensi",
     icon: CalendarCheck2,
+    module: "kedisiplinan" as ModuleKey,
+    adminOnly: false,
+  },
+  presensiCaang: {
+    title: "Presensi Caang",
+    href: "/presensi/caang",
+    icon: ClipboardCheck,
+    module: "kedisiplinan" as ModuleKey,
+    adminOnly: false,
+  },
+  presensiAnggota: {
+    title: "Presensi Anggota",
+    href: "/presensi/anggota",
+    icon: UserCheck,
     module: "kedisiplinan" as ModuleKey,
     adminOnly: false,
   },
@@ -215,13 +230,13 @@ type MenuKey = keyof typeof allMenuItems;
 // Otorisasi: daftar menu yang boleh diakses tiap role.
 // ─────────────────────────────────────────────────────────────
 const roleMenuKeys: Record<string, MenuKey[]> = {
-  caang: ["dashboard", "kegiatan", "presensi", "manajemenMagang"],
-  anggota: ["dashboard", "kegiatan", "presensi", "piket"],
-  "admin-divisi": ["dashboard", "kegiatan", "presensi", "piket"],
+  caang: ["dashboard", "kegiatan", "presensiSaya", "manajemenMagang"],
+  anggota: ["dashboard", "kegiatan", "presensiSaya", "piket"],
+  "admin-divisi": ["dashboard", "kegiatan", "presensiSaya", "piket"],
   "admin-kestari": [
     "dashboard",
     "kegiatan",
-    "presensi",
+    "presensiSaya",
     "piket",
     "piketVerifikasi",
     "piketRiwayat",
@@ -230,7 +245,8 @@ const roleMenuKeys: Record<string, MenuKey[]> = {
   "admin-komdis": [
     "dashboard",
     "kegiatan",
-    "presensi",
+    "presensiSaya",
+    "presensiAnggota",
     "perizinan",
     "kedisiplinan",
     "piket",
@@ -238,7 +254,8 @@ const roleMenuKeys: Record<string, MenuKey[]> = {
   "admin-or": [
     "dashboard",
     "kegiatan",
-    "presensi",
+    "presensiSaya",
+    "presensiCaang",
     "piket",
     "dashboardPendaftaranCaang",
     "manajemenCaang",
@@ -251,7 +268,9 @@ const roleMenuKeys: Record<string, MenuKey[]> = {
     "manajemenAkun",
     "auditLogSistem",
     "kegiatan",
-    "presensi",
+    "presensiSaya",
+    "presensiCaang",
+    "presensiAnggota",
     "perizinan",
     "kedisiplinan",
     "piket",
@@ -281,7 +300,14 @@ const menuOrderWithinModule: Record<ModuleKey, MenuKey[]> = {
     "manajemenAkun",
     "auditLogSistem",
   ],
-  kedisiplinan: ["kegiatan", "presensi", "perizinan", "kedisiplinan"],
+  kedisiplinan: [
+    "kegiatan",
+    "presensiSaya",
+    "presensiCaang",
+    "presensiAnggota",
+    "perizinan",
+    "kedisiplinan",
+  ],
   kebersihan: ["piket", "piketVerifikasi", "piketRiwayat", "piketKelola"],
   openRecruitment: [
     "dashboardPendaftaranCaang",
@@ -295,6 +321,33 @@ const menuOrderWithinModule: Record<ModuleKey, MenuKey[]> = {
 interface ModuleSection {
   module: ModuleKey;
   keys: MenuKey[];
+}
+
+// Urutan presensi mengikuti peran: manajer caang melihat "Presensi Caang"
+// lebih dulu, manajer anggota melihat "Presensi Anggota" lebih dulu.
+function getMenuKeysForRole(
+  role: string | undefined,
+  module: ModuleKey,
+): MenuKey[] {
+  const keys = menuOrderWithinModule[module];
+  if (module !== "kedisiplinan" || !role) return keys;
+
+  const lead =
+    role === "admin-or"
+      ? "presensiCaang"
+      : role === "admin-komdis"
+        ? "presensiAnggota"
+        : null;
+  if (!lead) return keys;
+
+  const leadIndex = keys.indexOf(lead);
+  const ownIndex = keys.indexOf("presensiSaya");
+  if (leadIndex < 0 || ownIndex < 0 || leadIndex < ownIndex) return keys;
+
+  const reordered = [...keys];
+  reordered.splice(leadIndex, 1);
+  reordered.splice(reordered.indexOf("presensiSaya"), 0, lead);
+  return reordered;
 }
 
 // Aturan visibilitas tunggal: item `adminOnly` hanya untuk super-admin,
@@ -522,9 +575,15 @@ function ModuleSectionBlock({
   onNavigate?: () => void;
 }) {
   const group = moduleGroups[section.module];
-  const hasActive = section.keys.some((key) =>
-    isActiveLink(pathname, allMenuItems[key].href),
-  );
+  // Pilih href paling spesifik yang cocok agar route bersarang seperti
+  // `/presensi/caang` tidak ikut menyalakan menu induk `/presensi`.
+  const activeKey = section.keys.reduce<MenuKey | undefined>((best, key) => {
+    const href = allMenuItems[key].href;
+    if (!isActiveLink(pathname, href)) return best;
+    if (!best) return key;
+    return href.length > allMenuItems[best].href.length ? key : best;
+  }, undefined);
+  const hasActive = activeKey !== undefined;
 
   if (collapsed) {
     return (
@@ -540,7 +599,7 @@ function ModuleSectionBlock({
             <NavLink
               key={key}
               itemKey={key}
-              isActive={isActiveLink(pathname, allMenuItems[key].href)}
+              isActive={key === activeKey}
               collapsed
               onClick={onNavigate}
             />
@@ -580,7 +639,7 @@ function ModuleSectionBlock({
           <NavLink
             key={key}
             itemKey={key}
-            isActive={isActiveLink(pathname, allMenuItems[key].href)}
+            isActive={key === activeKey}
             collapsed={false}
             onClick={onNavigate}
           />
@@ -748,12 +807,12 @@ export function Sidebar() {
       moduleOrder
         .map((module) => ({
           module,
-          keys: menuOrderWithinModule[module].filter((key) =>
+          keys: getMenuKeysForRole(role, module).filter((key) =>
             visibleKeys.includes(key),
           ),
         }))
         .filter((section) => section.keys.length > 0),
-    [visibleKeys],
+    [visibleKeys, role],
   );
 
   const handleNavigate = useCallback(
