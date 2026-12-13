@@ -45,6 +45,8 @@ import {
 
 interface ActivityAttendanceDetailClientProps {
   initialData: ActivityAttendanceDetailResult;
+  backHref?: string;
+  contextLabel?: string;
 }
 
 function isValidImageUrl(url: string | null | undefined): url is string {
@@ -68,6 +70,8 @@ function isValidImageUrl(url: string | null | undefined): url is string {
 
 export function ActivityAttendanceDetailClient({
   initialData,
+  backHref = "/presensi",
+  contextLabel = "REKAP PRESENSI ANGGOTA",
 }: ActivityAttendanceDetailClientProps) {
   const router = useRouter();
   const [, startTransition] = useTransition();
@@ -160,6 +164,12 @@ export function ActivityAttendanceDetailClient({
         return (
           <Badge className="bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-900/60 font-mono text-[9px] font-bold rounded-full px-2 py-0.5">
             ADMIN OR
+          </Badge>
+        );
+      case "caang":
+        return (
+          <Badge className="bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-900/60 font-mono text-[9px] font-bold rounded-full px-2 py-0.5">
+            CAANG
           </Badge>
         );
       case "admin-kestari":
@@ -282,7 +292,7 @@ export function ActivityAttendanceDetailClient({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => router.push("/presensi")}
+                onClick={() => router.push(backHref)}
                 className="h-8 rounded-lg border border-slate-200 dark:border-slate-700 text-[#0a192f] dark:text-slate-200 font-mono text-micro uppercase tracking-wider px-3"
               >
                 <HugeiconsIcon
@@ -293,7 +303,7 @@ export function ActivityAttendanceDetailClient({
                 Kembali
               </Button>
               <span className="font-mono text-[10px] uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-[#1e3a8a]/10 text-[#1e3a8a] dark:bg-blue-900/40 dark:text-blue-300 font-bold">
-                REKAP AGENDA KOMDIS
+                {contextLabel}
               </span>
             </div>
 
@@ -355,7 +365,7 @@ export function ActivityAttendanceDetailClient({
       <div className="grid grid-cols-2 sm:grid-cols-7 gap-3">
         <div className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 rounded-xl text-center border-l-4 border-l-[#1e3a8a] shadow-xs">
           <span className="font-mono text-[10px] uppercase tracking-widest text-slate-400 dark:text-slate-500 block">
-            TOTAL ANGGOTA
+            TOTAL PESERTA
           </span>
           <span className="font-display text-xl sm:text-2xl font-bold text-[#0a192f] dark:text-slate-100">
             {summary.totalExpected}
@@ -455,6 +465,7 @@ export function ActivityAttendanceDetailClient({
             className="h-10 w-full bg-slate-50 dark:bg-slate-800/60 px-3 rounded-lg border border-slate-200 dark:border-slate-700 font-mono text-xs text-[#0a192f] dark:text-slate-100 focus:outline-hidden focus:border-[#f97316]"
           >
             <option value="all">Semua Role</option>
+            <option value="caang">Caang</option>
             <option value="anggota">Anggota</option>
             <option value="admin-divisi">Admin Divisi</option>
             <option value="admin-komdis">Admin Komdis</option>
@@ -965,15 +976,16 @@ export function ActivityAttendanceDetailClient({
 
           <div className="px-6 py-4 space-y-2">
             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-              Apakah Anda yakin ingin menandai seluruh anggota yang{" "}
+              Apakah Anda yakin ingin menandai seluruh peserta yang{" "}
               <span className="font-bold text-red-600">
                 belum melakukan presensi
               </span>{" "}
               sebagai <span className="font-bold">Alfa</span>?
             </p>
             <p className="text-micro font-mono text-slate-500 bg-slate-50 dark:bg-slate-800/60 p-3 rounded-lg border border-slate-200 dark:border-slate-700">
-              Tindakan ini akan secara otomatis memberikan status Alfa dan poin
-              pelanggaran pada anggota yang belum hadir.
+              Tindakan ini akan menandai peserta yang belum hadir sebagai Alfa.
+              Poin pelanggaran hanya berlaku untuk kegiatan anggota; kegiatan
+              caang tidak memberikan poin.
             </p>
           </div>
 
