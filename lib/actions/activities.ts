@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { ServerActionResponse } from "@/lib/types/action";
+import { normalizeAttendanceStatus } from "@/lib/utils/presensi";
 import { revalidatePath } from "next/cache";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
@@ -42,6 +43,7 @@ export interface AttendanceSummaryItem {
     sakit: number;
     alfa: number;
     telat: number;
+    unrecorded: number;
   };
 }
 
@@ -332,6 +334,9 @@ export async function createActivity(
 
     revalidatePath("/kegiatan");
     revalidatePath("/kegiatan-absensi-caang");
+    revalidatePath(
+      targetAudience === "caang" ? "/presensi/caang" : "/presensi/anggota",
+    );
     return {
       success: true,
       message: "Kegiatan berhasil ditambahkan.",
@@ -462,6 +467,9 @@ export async function updateActivity(
     revalidatePath("/kegiatan");
     revalidatePath("/kegiatan-absensi-caang");
     revalidatePath(`/kegiatan/${activityId}`);
+    revalidatePath(
+      targetAudience === "caang" ? "/presensi/caang" : "/presensi/anggota",
+    );
     return { success: true, message: "Kegiatan berhasil diperbarui." };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
@@ -525,6 +533,11 @@ export async function softDeleteActivity(
     revalidatePath("/kegiatan-absensi-caang");
     revalidatePath("/kegiatan-absensi-caang/trash");
     revalidatePath("/dashboard");
+    revalidatePath(
+      activity.target_audience === "caang"
+        ? "/presensi/caang"
+        : "/presensi/anggota",
+    );
     return {
       success: true,
       message: "Kegiatan berhasil dipindahkan ke tempat sampah.",
@@ -591,6 +604,11 @@ export async function restoreActivity(
     revalidatePath("/kegiatan-absensi-caang");
     revalidatePath("/kegiatan-absensi-caang/trash");
     revalidatePath("/dashboard");
+    revalidatePath(
+      activity.target_audience === "caang"
+        ? "/presensi/caang"
+        : "/presensi/anggota",
+    );
     return { success: true, message: "Kegiatan berhasil dipulihkan." };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
@@ -666,6 +684,11 @@ export async function hardDeleteActivity(
     revalidatePath("/kegiatan-absensi-caang");
     revalidatePath("/kegiatan-absensi-caang/trash");
     revalidatePath("/dashboard");
+    revalidatePath(
+      activity.target_audience === "caang"
+        ? "/presensi/caang"
+        : "/presensi/anggota",
+    );
     return {
       success: true,
       message: "Kegiatan berhasil dihapus secara permanen.",
@@ -704,9 +727,14 @@ function normalizePhotoUrl(url: string | null | undefined): string | null {
 
 // ─── GET: Rekap Absensi Semua Caang ──────────────────────────────────────────
 
-export async function getAttendanceSummary(): Promise<
+export async function getCaangAttendanceSummary(): Promise<
   ServerActionResponse<{
-    activities: { id: string; title: string; start_date: string }[];
+    activities: {
+      id: string;
+      title: string;
+      start_date: string;
+      end_date: string;
+    }[];
     summary: AttendanceSummaryItem[];
   }>
 > {
@@ -732,7 +760,7 @@ export async function getAttendanceSummary(): Promise<
     // 1. Ambil semua kegiatan caang yang aktif
     const { data: activitiesData, error: activitiesError } = await auth.supabase
       .from("activities")
-      .select("id, title, start_date")
+      .select("id, title, start_date, end_date")
       .eq("target_audience", "caang")
       .is("deleted_at", null)
       .order("start_date", { ascending: true });
@@ -864,21 +892,33 @@ export async function getAttendanceSummary(): Promise<
         string,
         "hadir" | "izin" | "sakit" | "alfa" | "telat" | null
       > = {};
-      const totals = { hadir: 0, izin: 0, sakit: 0, alfa: 0, telat: 0 };
+      const totals = {
+        hadir: 0,
+        izin: 0,
+        sakit: 0,
+        alfa: 0,
+        telat: 0,
+        unrecorded: 0,
+      };
 
       for (const activity of activitiesData ?? []) {
-        const status = (attendanceMap[profileId]?.[activity.id] ?? null) as
+        const rawStatus = (attendanceMap[profileId]?.[activity.id] ??
+          null) as
           | "hadir"
           | "izin"
           | "sakit"
           | "alfa"
           | "telat"
           | null;
+        const status = normalizeAttendanceStatus(
+          rawStatus,
+          activity.end_date,
+        );
         userAttendances[activity.id] = status;
-        if (status && status in totals) {
-          totals[status as keyof typeof totals]++;
-        } else if (!status) {
-          totals.alfa++;
+        if (status) {
+          totals[status]++;
+        } else {
+          totals.unrecorded++;
         }
       }
 
@@ -957,6 +997,7 @@ export async function upsertAttendanceStatus(
     }
 
     revalidatePath("/kegiatan-absensi-caang");
+    revalidatePath("/presensi/caang");
     return {
       success: true,
       message: `Status absensi berhasil diperbarui menjadi "${status}".`,
@@ -1109,21 +1150,32 @@ export async function getActivityAttendances(activityId: string): Promise<
         string,
         "hadir" | "izin" | "sakit" | "alfa" | "telat" | null
       > = {};
-      const totals = { hadir: 0, izin: 0, sakit: 0, alfa: 0, telat: 0 };
+      const totals = {
+        hadir: 0,
+        izin: 0,
+        sakit: 0,
+        alfa: 0,
+        telat: 0,
+        unrecorded: 0,
+      };
 
-      const status = (attendanceMap[profileId] ?? null) as
+      const rawStatus = (attendanceMap[profileId] ?? null) as
         | "hadir"
         | "izin"
         | "sakit"
         | "alfa"
         | "telat"
         | null;
+      const status = normalizeAttendanceStatus(
+        rawStatus,
+        (activity as { end_date?: string | null }).end_date,
+      );
       userAttendances[activityId] = status;
 
-      if (status && status in totals) {
-        totals[status as keyof typeof totals]++;
-      } else if (!status) {
-        totals.alfa++; // Default ke alfa jika tidak ada status
+      if (status) {
+        totals[status]++;
+      } else {
+        totals.unrecorded++;
       }
 
       return {
