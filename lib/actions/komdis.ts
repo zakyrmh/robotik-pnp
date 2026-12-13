@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { recordAuditLog } from "@/lib/audit";
 import { decryptQRToken } from "@/lib/utils/crypto";
+import { normalizeAttendanceStatus } from "@/lib/utils/presensi";
 import {
   CreateKomdisActivitySchema,
   UpdateKomdisActivitySchema,
@@ -30,7 +31,11 @@ import {
 // HELPER FUNCTION: AUTH & ROLE CHECKER
 // ============================================================================
 
-async function verifyKomdisRole() {
+const CAANG_MANAGER_ROLES = ["super-admin", "admin-or"];
+const ANGGOTA_MANAGER_ROLES = ["super-admin", "admin-komdis"];
+const ANY_MANAGER_ROLES = ["super-admin", "admin-or", "admin-komdis"];
+
+async function verifyManager(allowedRoles: string[]) {
   const supabase = await createClient();
   const {
     data: { user },
@@ -50,15 +55,54 @@ async function verifyKomdisRole() {
   if (
     profileError ||
     !profile ||
-    !["admin-komdis", "super-admin", "admin-or"].includes(profile.role)
+    !allowedRoles.includes(profile.role as string)
   ) {
     throw new Error(
       "Forbidden: Akses khusus pengelola kegiatan (Komdis/OR/Super Admin).",
     );
   }
 
-  return { supabase, user };
+  return { supabase, user, role: profile.role as string };
 }
+
+async function verifyAnggotaManager() {
+  return verifyManager(ANGGOTA_MANAGER_ROLES);
+}
+
+async function verifyAnyManager() {
+  return verifyManager(ANY_MANAGER_ROLES);
+}
+
+function canManageAudience(role: string, targetAudience: string): boolean {
+  return targetAudience === "caang"
+    ? CAANG_MANAGER_ROLES.includes(role)
+    : ANGGOTA_MANAGER_ROLES.includes(role);
+}
+
+async function assertCanManageActivity(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  role: string,
+  activityId: string,
+) {
+  const { data: activity, error } = await supabase
+    .from("activities")
+    .select("target_audience")
+    .eq("id", activityId)
+    .single();
+
+  if (error || !activity) {
+    throw new Error("Kegiatan tidak ditemukan.");
+  }
+
+  if (!canManageAudience(role, activity.target_audience as string)) {
+    throw new Error(
+      "Forbidden: Anda tidak berwenang mengelola presensi untuk audiens kegiatan ini.",
+    );
+  }
+
+  return activity.target_audience as "caang" | "anggota";
+}
+
 
 // ============================================================================
 // SERVER ACTIONS IMPLEMENTATION
@@ -71,7 +115,7 @@ async function verifyKomdisRole() {
 export async function createKomdisActivity(
   rawInput: CreateKomdisActivityInput,
 ) {
-  const { supabase, user } = await verifyKomdisRole();
+  const { supabase, user } = await verifyAnggotaManager();
   const validated = CreateKomdisActivitySchema.parse(rawInput);
 
   const { data, error } = await supabase
@@ -104,8 +148,9 @@ export async function createKomdisActivity(
 export async function updateKomdisActivity(
   rawInput: UpdateKomdisActivityInput,
 ) {
-  const { supabase } = await verifyKomdisRole();
+  const { supabase, role } = await verifyAnggotaManager();
   const validated = UpdateKomdisActivitySchema.parse(rawInput);
+  await assertCanManageActivity(supabase, role, validated.activityId);
 
   const { data, error } = await supabase
     .from("activities")
@@ -136,11 +181,12 @@ export async function updateKomdisActivity(
  * 1c. Soft Delete Kegiatan Komdis
  */
 export async function softDeleteKomdisActivity(activityId: string) {
-  const { supabase } = await verifyKomdisRole();
+  const { supabase, role } = await verifyAnggotaManager();
 
   if (!activityId) {
     throw new Error("ID kegiatan tidak valid.");
   }
+  await assertCanManageActivity(supabase, role, activityId);
 
   const { error } = await supabase
     .from("activities")
@@ -162,11 +208,12 @@ export async function softDeleteKomdisActivity(activityId: string) {
  * 1d. Restore Kegiatan Komdis
  */
 export async function restoreKomdisActivity(activityId: string) {
-  const { supabase } = await verifyKomdisRole();
+  const { supabase, role } = await verifyAnggotaManager();
 
   if (!activityId) {
     throw new Error("ID kegiatan tidak valid.");
   }
+  await assertCanManageActivity(supabase, role, activityId);
 
   const { error } = await supabase
     .from("activities")
@@ -185,11 +232,12 @@ export async function restoreKomdisActivity(activityId: string) {
  * 1e. Menghapus Kegiatan Komdis Permanen
  */
 export async function deleteKomdisActivity(activityId: string) {
-  const { supabase } = await verifyKomdisRole();
+  const { supabase, role } = await verifyAnggotaManager();
 
   if (!activityId) {
     throw new Error("ID kegiatan tidak valid.");
   }
+  await assertCanManageActivity(supabase, role, activityId);
 
   const { error } = await supabase
     .from("activities")
@@ -214,7 +262,8 @@ export async function scanAttendanceQRByAdmin(
   activityId: string,
   qrToken: string,
 ) {
-  const { supabase, user } = await verifyKomdisRole();
+  const { supabase, user, role } = await verifyAnyManager();
+  await assertCanManageActivity(supabase, role, activityId);
 
   // Dekripsi & Validasi Token Dinamis AES-256
   let decrypted: {
@@ -355,7 +404,7 @@ export async function scanAttendanceQRByAdmin(
  * 2b. Presensi Mandiri oleh Admin Komdis yang Bertugas
  */
 export async function recordSelfAttendanceKomdis(activityId: string) {
-  const { supabase, user } = await verifyKomdisRole();
+  const { supabase, user } = await verifyAnyManager();
 
   if (!activityId) {
     return { success: false, message: "ID kegiatan tidak valid." };
@@ -397,7 +446,7 @@ export async function recordSelfAttendanceKomdis(activityId: string) {
  * 3. Review Pengajuan Izin / Sakit
  */
 export async function reviewLeaveRequest(rawInput: ReviewLeaveInput) {
-  const { supabase, user } = await verifyKomdisRole();
+  const { supabase, user } = await verifyAnggotaManager();
   const validated = ReviewLeaveSchema.parse(rawInput);
 
   const { error } = await supabase
@@ -421,7 +470,12 @@ export async function reviewLeaveRequest(rawInput: ReviewLeaveInput) {
  * 4. Penandaan Alfa Massal (Batch Mark Alfa) Setelah Sesi Selesai
  */
 export async function batchMarkAlfa(activityId: string) {
-  const { supabase, user } = await verifyKomdisRole();
+  const { supabase, user, role } = await verifyAnyManager();
+  const targetAudience = await assertCanManageActivity(
+    supabase,
+    role,
+    activityId,
+  );
 
   // 1. Ambil data kegiatan untuk cek tanggal kegiatan
   const { data: activity } = await supabase
@@ -429,6 +483,13 @@ export async function batchMarkAlfa(activityId: string) {
     .select("start_date, end_date")
     .eq("id", activityId)
     .single();
+
+  // Alfa tidak boleh ditetapkan sebelum kegiatan selesai.
+  if (activity?.end_date && new Date(activity.end_date) > new Date()) {
+    throw new Error(
+      "Kegiatan belum selesai. Alfa massal hanya dapat dijalankan setelah kegiatan berakhir.",
+    );
+  }
 
   const activityDateStr = activity?.start_date
     ? new Date(activity.start_date).toISOString().split("T")[0]
@@ -453,25 +514,54 @@ export async function batchMarkAlfa(activityId: string) {
       (existingAttendances || []).map((a) => a.profile_id),
     );
 
-    const { data: activeProfiles, error: profError } = await supabase
-      .from("profiles")
-      .select("id")
-      .in("role", [
-        "super-admin",
-        "admin-komdis",
-        "admin-or",
-        "admin-kestari",
-        "admin-divisi",
-        "anggota",
-      ]);
+    // Fallback wajib mengikuti target_audience kegiatan, bukan seluruh roster.
+    let activeProfileIds: string[] = [];
 
-    if (profError) {
-      throw new Error(`Gagal mengambil data peserta: ${profError.message}`);
+    if (targetAudience === "caang") {
+      const { data: caangRegistrations, error: caangError } = await supabase
+        .from("registrations")
+        .select("profiles!inner(id)")
+        .eq("profiles.role", "caang")
+        .eq("profiles.is_onboarded", true)
+        .is("deleted_at", null);
+
+      if (caangError) {
+        throw new Error(`Gagal mengambil data caang: ${caangError.message}`);
+      }
+
+      activeProfileIds = (caangRegistrations ?? [])
+        .map((reg) => {
+          const profile = reg.profiles as unknown as
+            | { id: string }
+            | { id: string }[]
+            | null;
+          return Array.isArray(profile) ? profile[0]?.id : profile?.id;
+        })
+        .filter((id): id is string => Boolean(id));
+    } else {
+      const { data: activeProfiles, error: profError } = await supabase
+        .from("profiles")
+        .select("id")
+        .in("role", [
+          "super-admin",
+          "admin-komdis",
+          "admin-or",
+          "admin-kestari",
+          "admin-divisi",
+          "anggota",
+        ])
+        .is("deleted_at", null);
+
+      if (profError) {
+        throw new Error(`Gagal mengambil data peserta: ${profError.message}`);
+      }
+
+      activeProfileIds = (activeProfiles ?? []).map((p) => p.id);
     }
 
-    members = (activeProfiles || [])
-      .filter((p) => !existingProfileIds.has(p.id))
-      .map((p) => ({ profile_id: p.id }));
+    members = activeProfileIds
+      .filter((id) => !existingProfileIds.has(id))
+      .map((id) => ({ profile_id: id }));
   } else {
     members = (unrecordedMembers as Array<{ profile_id: string }>) || [];
   }
@@ -528,7 +618,8 @@ export async function batchMarkAlfa(activityId: string) {
         approval_status: "approved",
         verified_by: user.id,
         verified_at: new Date().toISOString(),
-        points_awarded: 15, // SOP Alfa tanpa kabar = 15 poin
+        // Caang tidak terkena sanksi poin; anggota alfa tanpa kabar = 15 poin.
+        points_awarded: targetAudience === "caang" ? 0 : 15,
         notes: null,
       };
     });
@@ -542,6 +633,9 @@ export async function batchMarkAlfa(activityId: string) {
   }
 
   revalidatePath(`/kegiatan/${activityId}`);
+  revalidatePath(
+    targetAudience === "caang" ? "/presensi/caang" : "/presensi/anggota",
+  );
   return { success: true, count: members?.length || 0 };
 }
 
@@ -551,7 +645,7 @@ export async function batchMarkAlfa(activityId: string) {
 export async function updateMemberInternshipStatus(
   rawInput: UpdateMemberInternshipInput,
 ) {
-  const { supabase } = await verifyKomdisRole();
+  const { supabase } = await verifyAnggotaManager();
   const validated = UpdateMemberInternshipSchema.parse(rawInput);
 
   const { error } = await supabase
@@ -572,7 +666,7 @@ export async function updateMemberInternshipStatus(
 
   revalidatePath("/kedisiplinan");
   revalidatePath("/admin/users");
-  revalidatePath("/presensi");
+  revalidatePath("/presensi/anggota");
   return {
     success: true,
     message: "Berhasil memperbarui status magang anggota.",
@@ -583,7 +677,7 @@ export async function updateMemberInternshipStatus(
  * 5. Input Pemutihan / Pengurangan Poin Sanksi Goro
  */
 export async function logPointReduction(rawInput: LogPointReductionInput) {
-  const { supabase, user } = await verifyKomdisRole();
+  const { supabase, user } = await verifyAnggotaManager();
   const validated = LogPointReductionSchema.parse(rawInput);
 
   const { error } = await supabase.from("discipline_point_logs").insert({
@@ -618,7 +712,7 @@ export async function logPointReduction(rawInput: LogPointReductionInput) {
 export async function logLegacyDisciplinePoints(
   rawInput: LogLegacyDisciplinePointInput,
 ) {
-  const { supabase, user } = await verifyKomdisRole();
+  const { supabase, user } = await verifyAnggotaManager();
   const validated = LogLegacyDisciplinePointSchema.parse(rawInput);
 
   const { error } = await supabase.from("discipline_point_logs").insert({
@@ -655,7 +749,7 @@ export async function logLegacyDisciplinePoints(
  * 6. Penerbitan Surat Peringatan (SP1, SP2, SP3)
  */
 export async function issueSanction(rawInput: IssueSanctionInput) {
-  const { supabase, user } = await verifyKomdisRole();
+  const { supabase, user } = await verifyAnggotaManager();
   const validated = IssueSanctionSchema.parse(rawInput);
 
   const { error } = await supabase.from("sanctions").insert({
@@ -689,13 +783,21 @@ export async function issueSanction(rawInput: IssueSanctionInput) {
  * 7. Manual Attendance Override oleh Admin Komdis
  */
 export async function recordManualAttendance(rawInput: ManualAttendanceInput) {
-  const { supabase, user } = await verifyKomdisRole();
+  const { supabase, user, role } = await verifyAnyManager();
   const validated = ManualAttendanceSchema.parse(rawInput);
+  const targetAudience = await assertCanManageActivity(
+    supabase,
+    role,
+    validated.activityId,
+  );
 
   const now = new Date().toISOString();
 
+  // Caang tidak terkena sanksi poin; magang juga dispensasi 0 poin.
   const pointsAwarded =
-    validated.status === "magang" ? 0 : validated.pointsAwarded;
+    targetAudience === "caang" || validated.status === "magang"
+      ? 0
+      : validated.pointsAwarded;
 
   const { error } = await supabase.from("attendances").upsert(
     {
@@ -723,13 +825,16 @@ export async function recordManualAttendance(rawInput: ManualAttendanceInput) {
     newValue: {
       activity_id: validated.activityId,
       status: validated.status,
-      points_awarded: validated.pointsAwarded,
+      points_awarded: pointsAwarded,
       notes: validated.notes || null,
     },
-    details: `Override status presensi kegiatan manual menjadi ${validated.status} (${validated.pointsAwarded} poin)`,
+    details: `Override status presensi kegiatan manual menjadi ${validated.status} (${pointsAwarded} poin)`,
   });
 
   revalidatePath(`/kegiatan/${validated.activityId}`);
+  revalidatePath(
+    targetAudience === "caang" ? "/presensi/caang" : "/presensi/anggota",
+  );
   return { success: true };
 }
 
@@ -781,6 +886,7 @@ export interface KomdisMemberAttendanceItem {
     sakit: number;
     alfa: number;
     magang: number;
+    unrecorded: number;
   };
   totalPoints: number;
 }
@@ -812,7 +918,7 @@ export async function getKomdisMemberAttendanceSummary(): Promise<{
   activities: { id: string; title: string; start_date: string }[];
   members: KomdisMemberAttendanceItem[];
 }> {
-  const { supabase } = await verifyKomdisRole();
+  const { supabase } = await verifyAnggotaManager();
 
   const supabaseAdmin = createAdminClient(
     (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL)!,
@@ -822,7 +928,7 @@ export async function getKomdisMemberAttendanceSummary(): Promise<{
   // 1. Ambil semua kegiatan komdis (target_audience = 'anggota') yang belum di-soft-delete
   const { data: activities, error: actError } = await supabase
     .from("activities")
-    .select("id, title, start_date")
+    .select("id, title, start_date, end_date")
     .eq("target_audience", "anggota")
     .is("deleted_at", null)
     .order("start_date", { ascending: true });
@@ -977,12 +1083,13 @@ export async function getKomdisMemberAttendanceSummary(): Promise<{
       sakit: 0,
       alfa: 0,
       magang: 0,
+      unrecorded: 0,
     };
     let totalPoints = 0;
 
     for (const activity of activities ?? []) {
       const attRecord = attendanceMap[profileId]?.[activity.id];
-      const status = (attRecord?.status ?? null) as
+      const rawStatus = (attRecord?.status ?? null) as
         | "hadir"
         | "telat"
         | "izin"
@@ -990,11 +1097,14 @@ export async function getKomdisMemberAttendanceSummary(): Promise<{
         | "alfa"
         | "magang"
         | null;
+      const status = normalizeAttendanceStatus(rawStatus, activity.end_date);
 
       userAttendances[activity.id] = status;
 
-      if (status && status in totals) {
-        totals[status as keyof typeof totals]++;
+      if (status) {
+        totals[status]++;
+      } else {
+        totals.unrecorded++;
       }
       if (attRecord?.points) {
         totalPoints += attRecord.points;
@@ -1027,21 +1137,27 @@ export async function getKomdisMemberAttendanceSummary(): Promise<{
 /**
  * 9. Ambil Rekap Presensi Komdis Berdasarkan Kegiatan
  */
-export async function getKomdisActivityAttendanceSummary(): Promise<
-  KomdisActivitySummaryItem[]
-> {
-  const { supabase } = await verifyKomdisRole();
+export async function getKomdisActivityAttendanceSummary(
+  audience: "caang" | "anggota" = "anggota",
+): Promise<KomdisActivitySummaryItem[]> {
+  const { supabase, role } = await verifyAnyManager();
+
+  if (!canManageAudience(role, audience)) {
+    throw new Error(
+      "Forbidden: Anda tidak berwenang melihat rekap audiens kegiatan ini.",
+    );
+  }
 
   const supabaseAdmin = createAdminClient(
     (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL)!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
   );
 
-  // 1. Ambil kegiatan komdis aktif
+  // 1. Ambil kegiatan sesuai audiens
   const { data: activities, error: actError } = await supabase
     .from("activities")
     .select("id, title, description, start_date, end_date, location")
-    .eq("target_audience", "anggota")
+    .eq("target_audience", audience)
     .is("deleted_at", null)
     .order("start_date", { ascending: false });
 
@@ -1053,20 +1169,32 @@ export async function getKomdisActivityAttendanceSummary(): Promise<
     return [];
   }
 
-  // 2. Ambil total anggota aktif (target audience)
-  const { count: totalMembers } = await supabaseAdmin
-    .from("profiles")
-    .select("id", { count: "exact", head: true })
-    .in("role", [
-      "anggota",
-      "admin-komdis",
-      "admin-or",
-      "admin-kestari",
-      "admin-divisi",
-      "super-admin",
-    ]);
-
-  const totalExpected = totalMembers || 0;
+  // 2. Ambil total peserta aktif sesuai audiens
+  let totalExpected = 0;
+  if (audience === "caang") {
+    // Caang: registrations yang sudah onboarding dan belum dihapus.
+    const { count } = await supabaseAdmin
+      .from("registrations")
+      .select("profiles!inner(id)", { count: "exact", head: true })
+      .eq("profiles.role", "caang")
+      .eq("profiles.is_onboarded", true)
+      .is("deleted_at", null);
+    totalExpected = count || 0;
+  } else {
+    const { count: totalMembers } = await supabaseAdmin
+      .from("profiles")
+      .select("id", { count: "exact", head: true })
+      .in("role", [
+        "anggota",
+        "admin-komdis",
+        "admin-or",
+        "admin-kestari",
+        "admin-divisi",
+        "super-admin",
+      ])
+      .is("deleted_at", null);
+    totalExpected = totalMembers || 0;
+  }
   const activityIds = activities.map((a) => a.id);
 
   // 3. Ambil semua data presensi untuk kegiatan-kegiatan di atas
@@ -1098,9 +1226,17 @@ export async function getKomdisActivityAttendanceSummary(): Promise<
     };
   }
 
+  const endDateMap = new Map(
+    activities.map((act) => [act.id, act.end_date as string | null]),
+  );
+
   for (const att of attData ?? []) {
     if (!att.activity_id || !countsMap[att.activity_id]) continue;
-    const st = att.status as keyof (typeof countsMap)[string];
+    // Alfa pada kegiatan yang belum berakhir tetap dihitung "belum dicatat".
+    const st = normalizeAttendanceStatus(
+      att.status as keyof (typeof countsMap)[string],
+      endDateMap.get(att.activity_id),
+    );
     if (st && st in countsMap[att.activity_id]) {
       countsMap[att.activity_id][st]++;
     }
@@ -1201,7 +1337,7 @@ export interface ActivityAttendanceDetailResult {
 export async function getActivityAttendanceDetail(
   activityId: string,
 ): Promise<ActivityAttendanceDetailResult> {
-  const { supabase } = await verifyKomdisRole();
+  const { supabase } = await verifyAnyManager();
 
   const supabaseAdmin = createAdminClient(
     (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL)!,

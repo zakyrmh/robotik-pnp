@@ -28,10 +28,12 @@ let mockActivityData: {
   start_date: string;
   end_date: string;
   late_tolerance_minutes: number;
+  target_audience: "caang" | "anggota";
 } | null = {
   start_date: new Date(Date.now() - 5 * 60000).toISOString(),
   end_date: new Date(Date.now() + 60 * 60000).toISOString(),
   late_tolerance_minutes: 15,
+  target_audience: "anggota",
 };
 
 // -----------------------------------------------------------------------
@@ -171,6 +173,8 @@ import {
   issueSanction,
   recordManualAttendance,
   updateMemberInternshipStatus,
+  getKomdisMemberAttendanceSummary,
+  getKomdisActivityAttendanceSummary,
 } from "@/lib/actions/komdis";
 
 describe("Modul Server Actions Komdis Attendance", () => {
@@ -187,6 +191,7 @@ describe("Modul Server Actions Komdis Attendance", () => {
       start_date: new Date(Date.now() - 5 * 60000).toISOString(),
       end_date: new Date(Date.now() + 60 * 60000).toISOString(),
       late_tolerance_minutes: 15,
+      target_audience: "anggota",
     };
   });
 
@@ -274,6 +279,12 @@ describe("Modul Server Actions Komdis Attendance", () => {
 
       mockUser = { id: VALID_UUID_1 };
       mockProfileRole = "admin-or";
+      mockActivityData = {
+        start_date: new Date(Date.now() - 5 * 60000).toISOString(),
+        end_date: new Date(Date.now() + 60 * 60000).toISOString(),
+        late_tolerance_minutes: 15,
+        target_audience: "caang",
+      };
       const scanned = await scanAttendanceQRByAdmin(
         VALID_UUID_1,
         generated.data.qrString,
@@ -284,6 +295,12 @@ describe("Modul Server Actions Komdis Attendance", () => {
 
     it("returns a recovery instruction without leaking decryption internals", async () => {
       mockProfileRole = "admin-or";
+      mockActivityData = {
+        start_date: new Date(Date.now() - 5 * 60000).toISOString(),
+        end_date: new Date(Date.now() + 60 * 60000).toISOString(),
+        late_tolerance_minutes: 15,
+        target_audience: "caang",
+      };
       const result = await scanAttendanceQRByAdmin(
         VALID_UUID_1,
         "invalid-token",
@@ -338,6 +355,7 @@ describe("Modul Server Actions Komdis Attendance", () => {
         start_date: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString(),
         end_date: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(),
         late_tolerance_minutes: 15,
+        target_audience: "anggota",
       };
 
       const token = encryptToken({
@@ -368,9 +386,57 @@ describe("Modul Server Actions Komdis Attendance", () => {
   // --- Test 4: batchMarkAlfa ---
   describe("batchMarkAlfa", () => {
     it("harus sukses menandai anggota unrecorded sebagai alfa massal", async () => {
+      mockActivityData = {
+        start_date: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(),
+        end_date: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+        late_tolerance_minutes: 15,
+        target_audience: "anggota",
+      };
       const res = await batchMarkAlfa(VALID_UUID_1);
       expect(res.success).toBe(true);
       expect(res.count).toBe(2);
+    });
+
+    it("menolak alfa massal untuk kegiatan yang belum selesai", async () => {
+      await expect(batchMarkAlfa(VALID_UUID_1)).rejects.toThrow(
+        "belum selesai",
+      );
+    });
+
+    it("admin-komdis tidak boleh menandai alfa kegiatan caang", async () => {
+      mockProfileRole = "admin-komdis";
+      mockActivityData = {
+        start_date: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(),
+        end_date: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+        late_tolerance_minutes: 15,
+        target_audience: "caang",
+      };
+
+      await expect(batchMarkAlfa(VALID_UUID_1)).rejects.toThrow("Forbidden");
+    });
+  });
+
+  // --- Test 4b: Guard per audiens ---
+  describe("otorisasi per audiens", () => {
+    it("admin-or tidak bisa mengakses rekap anggota", async () => {
+      mockProfileRole = "admin-or";
+      await expect(getKomdisMemberAttendanceSummary()).rejects.toThrow(
+        "Forbidden",
+      );
+    });
+
+    it("admin-or tidak bisa mengakses rekap kegiatan anggota", async () => {
+      mockProfileRole = "admin-or";
+      await expect(
+        getKomdisActivityAttendanceSummary("anggota"),
+      ).rejects.toThrow("Forbidden");
+    });
+
+    it("admin-komdis tidak bisa mengakses rekap caang", async () => {
+      mockProfileRole = "admin-komdis";
+      await expect(
+        getKomdisActivityAttendanceSummary("caang"),
+      ).rejects.toThrow("Forbidden");
     });
   });
 
