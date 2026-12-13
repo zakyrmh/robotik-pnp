@@ -13,11 +13,12 @@ import { Button } from "@/components/ui/button";
 import { KomdisScannerView } from "@/components/features/komdis/komdis-scanner-view";
 import { AnggotaQrView } from "@/components/features/komdis/anggota-qr-view";
 import { ActivityAttendanceDetailClient } from "./activity-attendance-detail-client";
+import { AttendanceBoard } from "./attendance-board";
 import type { ActivityAttendanceDetailResult } from "@/lib/actions/komdis";
+import type { AttendanceBoardData } from "@/lib/actions/attendance";
 
 interface UnifiedActivityPresensiClientProps {
   activityId: string;
-  userRole: string;
   canManage: boolean;
   profile: {
     id: string;
@@ -25,6 +26,7 @@ interface UnifiedActivityPresensiClientProps {
     nim: string | null;
   };
   activityDetailData?: ActivityAttendanceDetailResult | null;
+  boardData?: AttendanceBoardData | null;
   activityInfo?: {
     id: string;
     title: string;
@@ -40,11 +42,11 @@ interface UnifiedActivityPresensiClientProps {
 
 export function UnifiedActivityPresensiClient({
   activityId,
-  userRole,
   canManage,
   profile,
   activityDetailData,
   activityInfo,
+  boardData,
 }: UnifiedActivityPresensiClientProps) {
   const [managerView, setManagerView] = useState<"scanner" | "rekap" | "my_qr">(
     "scanner",
@@ -61,6 +63,18 @@ export function UnifiedActivityPresensiClient({
   const checkinOpenAt = activityInfo?.checkin_open_at;
   const checkinCloseAt = activityInfo?.checkin_close_at;
 
+  const isCaangActivity = activityInfo?.target_audience === "caang";
+  const backHref = canManage
+    ? isCaangActivity
+      ? "/presensi/caang"
+      : "/presensi/anggota"
+    : "/presensi";
+  const contextLabel = canManage
+    ? isCaangActivity
+      ? "REKAP PRESENSI CAANG"
+      : "REKAP PRESENSI ANGGOTA"
+    : "PRESENSI KEGIATAN";
+
   return (
     <div className="w-full max-w-7xl mx-auto space-y-6 px-3 sm:px-4 lg:px-6 py-4 sm:py-6">
       {/* Top Header & Navigation */}
@@ -72,16 +86,14 @@ export function UnifiedActivityPresensiClient({
             size="sm"
             className="rounded-md border border-border text-foreground hover:bg-muted font-medium text-xs h-9 px-3"
           >
-            <Link href="/presensi">
+            <Link href={backHref}>
               <HugeiconsIcon icon={ArrowLeft01Icon} size={16} />
               Kembali
             </Link>
           </Button>
           <div>
             <span className="text-micro font-mono font-bold uppercase tracking-wider text-primary block">
-              {canManage
-                ? "MODUL PRESENSI PANITIA / KOMDIS"
-                : "PRESENSI KEGIATAN"}
+              {contextLabel}
             </span>
             <h1 className="text-lg sm:text-xl font-display font-semibold tracking-tight text-foreground">
               {title}
@@ -147,7 +159,11 @@ export function UnifiedActivityPresensiClient({
           )}
 
           {managerView === "rekap" && activityDetailData && (
-            <ActivityAttendanceDetailClient initialData={activityDetailData} />
+            <ActivityAttendanceDetailClient
+              initialData={activityDetailData}
+              backHref={backHref}
+              contextLabel={contextLabel}
+            />
           )}
 
           {managerView === "my_qr" && (
@@ -166,17 +182,23 @@ export function UnifiedActivityPresensiClient({
         </>
       ) : (
         /* Participant View (Anggota / Caang / Non-Manager) */
-        <AnggotaQrView
-          activityId={activityId}
-          activityTitle={title}
-          startDate={startDate}
-          endDate={endDate}
-          checkinOpenAt={checkinOpenAt}
-          checkinCloseAt={checkinCloseAt}
-          profileId={profile.id}
-          profileName={profile.full_name || "Peserta"}
-          nim={profile.nim || "-"}
-        />
+        <div className="space-y-6">
+          <AnggotaQrView
+            activityId={activityId}
+            activityTitle={title}
+            startDate={startDate}
+            endDate={endDate}
+            checkinOpenAt={checkinOpenAt}
+            checkinCloseAt={checkinCloseAt}
+            profileId={profile.id}
+            profileName={profile.full_name || "Peserta"}
+            nim={profile.nim || "-"}
+          />
+
+          {boardData && (
+            <AttendanceBoard data={boardData} activityTitle={title} />
+          )}
+        </div>
       )}
     </div>
   );

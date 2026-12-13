@@ -1,6 +1,10 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect, notFound } from "next/navigation";
 import { getActivityAttendanceDetail } from "@/lib/actions/komdis";
+import {
+  getActivityAttendanceBoard,
+  type AttendanceBoardData,
+} from "@/lib/actions/attendance";
 import { UnifiedActivityPresensiClient } from "@/components/features/presensi/unified-activity-presensi-client";
 
 export const metadata = {
@@ -14,6 +18,11 @@ export default async function ActivityAttendanceDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id: activityId } = await params;
+  const uuidRegex =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!uuidRegex.test(activityId)) {
+    notFound();
+  }
   const supabase = await createClient();
 
   const {
@@ -65,14 +74,27 @@ export default async function ActivityAttendanceDetailPage({
     }
   }
 
+  // Papan kehadiran read-only hanya untuk kegiatan anggota yang sudah final.
+  let boardData: AttendanceBoardData | null = null;
+  if (!canManage && activity.target_audience === "anggota") {
+    try {
+      const boardResult = await getActivityAttendanceBoard(activityId);
+      if (boardResult.success && boardResult.data) {
+        boardData = boardResult.data;
+      }
+    } catch (err) {
+      console.error("Gagal memuat papan kehadiran:", err);
+    }
+  }
+
   return (
     <UnifiedActivityPresensiClient
       activityId={activityId}
-      userRole={userRole}
       canManage={canManage}
       profile={profile}
       activityDetailData={activityDetailData}
       activityInfo={activity}
+      boardData={boardData}
     />
   );
 }

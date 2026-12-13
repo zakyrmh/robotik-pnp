@@ -550,6 +550,8 @@ export async function submitLeaveRequest(
     revalidatePath(`/kegiatan/${activityId}`);
     revalidatePath(`/presensi/${activityId}`);
     revalidatePath("/presensi");
+    revalidatePath("/presensi/caang");
+    revalidatePath("/presensi/anggota");
 
     return {
       success: true,
@@ -662,6 +664,149 @@ export async function manualOverrideAttendance(
     return {
       success: false,
       message: "Gagal memproses penyesuaian absensi manual.",
+      error: { code: "SERVER_ERROR", details: errMsg },
+    };
+  }
+}
+
+// ============================================================================
+// PAPAN KEHADIRAN READ-ONLY (KHUSUS KEGIATAN ANGGOTA YANG SUDAH FINAL)
+// ============================================================================
+
+export type AttendanceBoardBucket =
+  | "hadir"
+  | "telat"
+  | "berhalangan"
+  | "alfa"
+  | "belum_dicatat";
+
+export interface AttendanceBoardParticipant {
+  displayName: string;
+  bucket: AttendanceBoardBucket;
+  isMe: boolean;
+}
+
+export interface AttendanceBoardData {
+  participants: AttendanceBoardParticipant[];
+  counts: Record<AttendanceBoardBucket, number>;
+}
+
+const BOARD_BUCKETS: AttendanceBoardBucket[] = [
+  "hadir",
+  "telat",
+  "berhalangan",
+  "alfa",
+  "belum_dicatat",
+];
+
+const BOARD_ALLOWED_ROLES = [
+  "anggota",
+  "admin-divisi",
+  "admin-kestari",
+  "admin-komdis",
+  "admin-or",
+  "super-admin",
+];
+
+function isBoardBucket(value: unknown): value is AttendanceBoardBucket {
+  return (
+    typeof value === "string" &&
+    (BOARD_BUCKETS as string[]).includes(value)
+  );
+}
+
+/**
+ * Mengambil papan kehadiran read-only untuk kegiatan anggota yang sudah final.
+ * Hanya nama tampilan, bucket, dan penanda "saya" yang dipakai dari RPC.
+ */
+export async function getActivityAttendanceBoard(
+  activityId: string,
+): Promise<ServerActionResponse<AttendanceBoardData>> {
+  try {
+    const supabase = await createClient();
+
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return {
+        success: false,
+        message: "Sesi tidak ditemukan. Silakan login kembali.",
+        error: { code: "UNAUTHORIZED", details: "User is not logged in" },
+      };
+    }
+
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .single();
+
+    if (!profile || !BOARD_ALLOWED_ROLES.includes(profile.role)) {
+      return {
+        success: false,
+        message: "Papan kehadiran hanya tersedia untuk anggota aktif.",
+        error: { code: "FORBIDDEN", details: "Role is not authorized" },
+      };
+    }
+
+    const uuidRegex =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!uuidRegex.test(activityId)) {
+      return {
+        success: false,
+        message: "Kegiatan tidak valid.",
+        error: { code: "BAD_REQUEST", details: "Invalid activity id" },
+      };
+    }
+
+    const { data: rows, error: rpcError } = await supabase.rpc(
+      "get_activity_attendance_board",
+      { p_activity_id: activityId },
+    );
+
+    if (rpcError) {
+      return {
+        success: false,
+        message:
+          "Papan kehadiran belum tersedia. Kegiatan mungkin belum final atau bukan kegiatan anggota.",
+        error: { code: "FORBIDDEN", details: rpcError.message },
+      };
+    }
+
+    const counts = BOARD_BUCKETS.reduce(
+      (acc, bucket) => ({ ...acc, [bucket]: 0 }),
+      {} as Record<AttendanceBoardBucket, number>,
+    );
+
+    const participants: AttendanceBoardParticipant[] = (
+      (rows ?? []) as {
+        display_name: string | null;
+        bucket: string | null;
+        is_me: boolean | null;
+      }[]
+    ).map((row) => {
+      const bucket = isBoardBucket(row.bucket) ? row.bucket : "belum_dicatat";
+      counts[bucket] += 1;
+      return {
+        displayName: row.display_name || "Anggota",
+        bucket,
+        isMe: row.is_me === true,
+      };
+    });
+
+    return {
+      success: true,
+      message: "Papan kehadiran berhasil dimuat.",
+      data: { participants, counts },
+    };
+  } catch (err: unknown) {
+    const errMsg = err instanceof Error ? err.message : String(err);
+    return {
+      success: false,
+      message: "Gagal memuat papan kehadiran.",
       error: { code: "SERVER_ERROR", details: errMsg },
     };
   }
