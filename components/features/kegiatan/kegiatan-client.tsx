@@ -133,6 +133,7 @@ const emptyForm = {
   start_date: "",
   end_date: "",
   location: "",
+  generation: "",
 };
 
 // ─── Main Component ───────────────────────────────────────────────────────────
@@ -371,6 +372,7 @@ export function KegiatanClient({
       start_date: toLocalDatetimeInput(activity.start_date),
       end_date: toLocalDatetimeInput(activity.end_date),
       location: activity.location ?? "",
+      generation: activity.generation ? String(activity.generation) : "",
     });
     setBannerFile(null);
     setBannerPreview(activity.banner_url);
@@ -407,6 +409,9 @@ export function KegiatanClient({
     fd.set("location", form.location);
     if (isRecruitmentMode) {
       fd.set("target_audience", "caang");
+    }
+    if (isRecruitmentMode && form.generation) {
+      fd.set("generation", form.generation);
     }
     if (bannerFile) fd.set("banner", bannerFile);
     if (editingActivity?.banner_url && !bannerFile) {
@@ -974,6 +979,10 @@ export function KegiatanClient({
                       </div>
                       <div className="text-micro text-muted-foreground mt-0.5 uppercase tracking-wide">
                         Audience: {activity.target_audience}
+                        {activity.target_audience === "caang" &&
+                          activity.generation
+                          ? ` · Gen ${activity.generation}`
+                          : ""}
                       </div>
                     </td>
 
@@ -1108,6 +1117,24 @@ export function KegiatanClient({
                   required
                 />
               </div>
+
+              {isRecruitmentMode && (
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-medium text-foreground">
+                    Generation (Angkatan Caang)
+                  </Label>
+                  <Input
+                    type="number"
+                    min={1}
+                    value={form.generation}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, generation: e.target.value }))
+                    }
+                    placeholder="Contoh: 22 (kosongkan jika untuk semua angkatan)"
+                    className="rounded-md h-9 bg-card border-border text-sm focus-visible:border-primary focus-visible:ring-primary/20"
+                  />
+                </div>
+              )}
 
               <div className="space-y-1.5">
                 <Label className="text-sm font-medium text-foreground">

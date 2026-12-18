@@ -87,6 +87,7 @@ export type Database = {
           deleted_at: string | null;
           description: string | null;
           end_date: string;
+          generation: number | null;
           id: string;
           late_tolerance_minutes: number;
           location: string | null;
@@ -104,6 +105,7 @@ export type Database = {
           deleted_at?: string | null;
           description?: string | null;
           end_date: string;
+          generation?: number | null;
           id?: string;
           late_tolerance_minutes?: number;
           location?: string | null;
@@ -121,6 +123,7 @@ export type Database = {
           deleted_at?: string | null;
           description?: string | null;
           end_date?: string;
+          generation?: number | null;
           id?: string;
           late_tolerance_minutes?: number;
           location?: string | null;
@@ -1735,6 +1738,7 @@ export type Database = {
       registrations: {
         Row: {
           achievements: string | null;
+          generation: number | null;
           created_at: string | null;
           current_class: string | null;
           delete_reason: string | null;
@@ -1767,6 +1771,7 @@ export type Database = {
         };
         Insert: {
           achievements?: string | null;
+          generation?: number | null;
           created_at?: string | null;
           current_class?: string | null;
           delete_reason?: string | null;
@@ -1799,6 +1804,7 @@ export type Database = {
         };
         Update: {
           achievements?: string | null;
+          generation?: number | null;
           created_at?: string | null;
           current_class?: string | null;
           delete_reason?: string | null;
@@ -2151,6 +2157,8 @@ export type Database = {
           description: string;
           due_date: string;
           id: string;
+          submission_required: boolean;
+          published: boolean;
           title: string;
         };
         Insert: {
@@ -2159,6 +2167,8 @@ export type Database = {
           description: string;
           due_date: string;
           id?: string;
+          submission_required?: boolean;
+          published?: boolean;
           title: string;
         };
         Update: {
@@ -2167,6 +2177,8 @@ export type Database = {
           description?: string;
           due_date?: string;
           id?: string;
+          submission_required?: boolean;
+          published?: boolean;
           title?: string;
         };
         Relationships: [

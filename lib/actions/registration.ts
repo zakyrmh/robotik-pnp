@@ -302,12 +302,24 @@ export async function savePersonalData(data: PersonalData) {
         ? extractEntryYearFromNim(profile.nim)
         : new Date().getFullYear();
 
+      // Angkatan masuk UKM Robotik diambil dari periode Oprec aktif (mis. "OR-22" -> 22),
+      // bukan dari NIM/entry_year yang merupakan tahun masuk kuliah.
+      const { data: orSettings } = await supabase
+        .from("or_settings")
+        .select("periode_recruitment")
+        .eq("id", "00000000-0000-0000-0000-000000000000")
+        .maybeSingle();
+      const generationMatch =
+        orSettings?.periode_recruitment?.match(/(\d+)\s*$/);
+      const generation = generationMatch ? Number(generationMatch[1]) : null;
+
       const { error: insertError } = await supabase
         .from("registrations")
         .insert({
           profile_id: user.id,
           ...personalFields,
           entry_year: entryYear,
+          generation,
           // Kolom step berikutnya dibiarkan NULL — diisi secara bertahap
           // step 3: high_school, current_class
           // step 4: motivation

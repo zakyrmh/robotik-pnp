@@ -41,6 +41,7 @@ export type Database = {
           created_by: string | null;
           description: string | null;
           end_date: string;
+          generation: number | null;
           id: string;
           location: string | null;
           start_date: string;
@@ -54,6 +55,7 @@ export type Database = {
           created_by?: string | null;
           description?: string | null;
           end_date: string;
+          generation?: number | null;
           id?: string;
           location?: string | null;
           start_date: string;
@@ -67,6 +69,7 @@ export type Database = {
           created_by?: string | null;
           description?: string | null;
           end_date?: string;
+          generation?: number | null;
           id?: string;
           location?: string | null;
           start_date?: string;
@@ -576,6 +579,7 @@ export type Database = {
       registrations: {
         Row: {
           achievements: string | null;
+          generation: number | null;
           created_at: string | null;
           current_class: string | null;
           dob: string;
@@ -606,6 +610,7 @@ export type Database = {
         };
         Insert: {
           achievements?: string | null;
+          generation?: number | null;
           created_at?: string | null;
           current_class?: string | null;
           dob: string;
@@ -636,6 +641,7 @@ export type Database = {
         };
         Update: {
           achievements?: string | null;
+          generation?: number | null;
           created_at?: string | null;
           current_class?: string | null;
           dob?: string;

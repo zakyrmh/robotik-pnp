@@ -12,8 +12,14 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import type { AttendanceSummaryItem } from "@/lib/actions/activities";
 
+interface ActivitiesListItem {
+  id: string;
+  title: string;
+  start_date: string;
+}
+
 interface CaangMemberAttendanceTabProps {
-  activities: { id: string; title: string; start_date: string }[];
+  activities: ActivitiesListItem[];
   members: AttendanceSummaryItem[];
 }
 
@@ -35,6 +41,16 @@ export function CaangMemberAttendanceTab({
   const [statusFilter, setStatusFilter] = useState<
     "all" | "has_alfa" | "clean"
   >("all");
+  const [collapsedCols, setCollapsedCols] = useState<Set<number>>(new Set());
+
+  const toggleCol = (idx: number) => {
+    setCollapsedCols((prev) => {
+      const next = new Set(prev);
+      if (next.has(idx)) next.delete(idx);
+      else next.add(idx);
+      return next;
+    });
+  };
 
   const summary = useMemo(() => {
     let hadir = 0;
@@ -110,16 +126,34 @@ export function CaangMemberAttendanceTab({
     );
   };
 
+  const visibleActivities = useMemo(() => {
+    return activities.filter((_, i) => !collapsedCols.has(i));
+  }, [activities, collapsedCols]);
+
+  const tableHeaders = useMemo(() => {
+    const headers: { label: string; title?: string }[] = [
+      { label: "No." },
+      { label: "Caang" },
+      { label: "Prodi & Jurusan" },
+    ];
+    activities.forEach((act, i) => {
+      if (collapsedCols.has(i)) return;
+      headers.push({ label: act.title, title: act.title });
+    });
+    headers.push({ label: "Rekap Status" });
+    return headers;
+  }, [activities, collapsedCols]);
+
   return (
     <div className="space-y-4 w-full">
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         {[
-          ["TOTAL CAANG", summary.totalMembers, "border-l-[#1e3a8a]"],
-          ["HADIR", summary.hadir, "border-l-emerald-500"],
-          ["TELAT", summary.telat, "border-l-amber-500"],
-          ["BERHALANGAN", summary.izinSakit, "border-l-blue-500"],
-          ["ALFA", summary.alfa, "border-l-red-500"],
-          ["BELUM DICATAT", summary.unrecorded, "border-l-slate-400"],
+          ["Total Caang", summary.totalMembers, "border-l-[#1e3a8a]"],
+          ["Hadir", summary.hadir, "border-l-emerald-500"],
+          ["Telat", summary.telat, "border-l-amber-500"],
+          ["Berhalangan", summary.izinSakit, "border-l-blue-500"],
+          ["Alfa", summary.alfa, "border-l-red-500"],
+          ["Belum Dicatat", summary.unrecorded, "border-l-slate-400"],
         ].map(([label, value, accent]) => (
           <div
             key={String(label)}
@@ -134,6 +168,30 @@ export function CaangMemberAttendanceTab({
           </div>
         ))}
       </div>
+
+      {activities.length > 5 && (
+        <div className="flex flex-wrap gap-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 rounded-xl shadow-xs">
+          <span className="font-mono text-[10px] uppercase tracking-widest text-slate-500 mr-2 self-center">
+            Sembunyikan Kolom:
+          </span>
+          {activities.map((act, i) => {
+            return (
+              <button
+                key={act.id}
+                onClick={() => toggleCol(i)}
+                className={`font-mono text-[10px] px-2 py-1 rounded border transition-colors cursor-pointer max-w-[160px] truncate ${
+                  collapsedCols.has(i)
+                    ? "bg-slate-100 dark:bg-slate-800 text-slate-400 border-slate-200 dark:border-slate-700"
+                    : "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700"
+                }`}
+                title={act.title}
+              >
+                {act.title}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       <div className="flex flex-col sm:flex-row gap-3 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 sm:p-4 rounded-xl shadow-xs">
         <div className="relative flex-1">
@@ -204,6 +262,9 @@ export function CaangMemberAttendanceTab({
                     </h4>
                     <span className="font-mono text-[11px] text-slate-500 block">
                       NIM: {member.nim} · {member.studyProgramName}
+                      {member.generation
+                        ? ` · Generation ${member.generation}`
+                        : ""}
                     </span>
                   </div>
                 </div>
@@ -244,99 +305,108 @@ export function CaangMemberAttendanceTab({
           </div>
 
           <div className="hidden lg:block overflow-x-auto border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-xl shadow-xs">
-            <table className="w-full min-w-[850px] border-collapse text-left">
+            <table className="w-full min-w-[900px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
-                  {[
-                    "#",
-                    "Caang",
-                    "Prodi / Jurusan",
-                    "Rekap Status",
-                    "Agenda Status Matrix",
-                  ].map((header) => (
+                  {tableHeaders.map((header, i) => (
                     <th
-                      key={header}
-                      className="p-4 font-mono text-[11px] uppercase tracking-wider font-semibold text-slate-600 dark:text-slate-400"
+                      key={i}
+                      className="p-3 font-mono text-[10px] uppercase tracking-wider font-semibold text-slate-600 dark:text-slate-400 whitespace-nowrap"
+                      title={header.title}
                     >
-                      {header}
+                      {header.label}
                     </th>
                   ))}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                {filteredMembers.map((member, index) => (
+                {filteredMembers.map((member, rowIdx) => (
                   <tr
                     key={member.profileId}
                     className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
                   >
-                    <td className="p-4 text-center font-mono text-xs text-slate-400">
-                      {index + 1}
+                    <td className="p-3 text-center font-mono text-xs text-slate-400 w-10">
+                      {rowIdx + 1}
                     </td>
-                    <td className="p-4">
-                      <div className="flex items-center gap-3">
-                        <div className="relative h-9 w-9 rounded-full border border-slate-200 dark:border-slate-700 overflow-hidden bg-slate-100 shrink-0 flex items-center justify-center">
+                    <td className="p-3">
+                      <div className="flex items-center gap-2.5">
+                        <div className="relative h-8 w-8 rounded-full border border-slate-200 dark:border-slate-700 overflow-hidden bg-slate-100 shrink-0 flex items-center justify-center">
                           {isValidImageUrl(member.photoUrl) ? (
                             <Image
                               src={member.photoUrl}
                               alt={member.fullName}
                               fill
-                              sizes="36px"
+                              sizes="32px"
                               className="object-cover"
                             />
                           ) : (
-                            <HugeiconsIcon icon={UserIcon} size={16} />
+                            <HugeiconsIcon icon={UserIcon} size={14} />
                           )}
                         </div>
                         <div>
-                          <div className="font-display font-medium text-[#0a192f] dark:text-slate-100 text-sm">
+                          <div className="font-display font-medium text-[#0a192f] dark:text-slate-100 text-xs">
                             {member.fullName}
                           </div>
-                          <div className="font-mono text-[11px] text-slate-500">
-                            NIM: {member.nim}
+                          <div className="font-mono text-[10px] text-slate-500">
+                            {member.nim}
+                            {member.generation
+                              ? ` · Generation ${member.generation}`
+                              : ""}
                           </div>
                         </div>
                       </div>
                     </td>
-                    <td className="p-4">
-                      <div className="text-xs text-slate-700 dark:text-slate-300 font-medium">
+                    <td className="p-3">
+                      <div className="text-xs text-slate-700 dark:text-slate-300 font-medium whitespace-nowrap">
                         {member.studyProgramName}
                       </div>
-                      <div className="font-mono text-[10px] text-slate-400">
+                      <div className="font-mono text-[10px] text-slate-400 whitespace-nowrap">
                         {member.majorName}
                       </div>
                     </td>
-                    <td className="p-4 text-center">
-                      <div className="inline-flex items-center gap-1.5 font-mono text-[11px] bg-slate-50 dark:bg-slate-800/60 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700">
+                    {visibleActivities.map((activity) => (
+                      <td
+                        key={activity.id}
+                        className="p-3 text-center"
+                      >
+                        <div className="flex items-center justify-center gap-1.5 flex-wrap max-w-[120px] mx-auto">
+                          {member.registeredAt &&
+                          !(activity.id in member.attendances) ? (
+                            <span
+                              className="text-slate-300 dark:text-slate-600 text-xs"
+                              title="Kegiatan sebelum caang mendaftar"
+                            >
+                              –
+                            </span>
+                          ) : (
+                            getAttendancePill(
+                              member.attendances[activity.id] ?? null,
+                            )
+                          )}
+                        </div>
+                      </td>
+                    ))}
+                    <td className="p-3 text-center">
+                      <div className="inline-flex items-center gap-1 font-mono text-[11px] bg-slate-50 dark:bg-slate-800/60 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 whitespace-nowrap">
                         <span className="text-emerald-600 font-bold">
                           {member.totals.hadir}H
                         </span>
-                        <span className="text-slate-300">|</span>
+                        <span className="text-slate-300">·</span>
                         <span className="text-amber-600 font-bold">
                           {member.totals.telat}T
                         </span>
-                        <span className="text-slate-300">|</span>
+                        <span className="text-slate-300">·</span>
                         <span className="text-blue-600 font-bold">
-                          {member.totals.izin + member.totals.sakit}I
+                          {member.totals.izin + member.totals.sakit}B
                         </span>
-                        <span className="text-slate-300">|</span>
+                        <span className="text-slate-300">·</span>
                         <span className="text-red-600 font-bold">
                           {member.totals.alfa}A
                         </span>
-                        <span className="text-slate-300">|</span>
+                        <span className="text-slate-300">·</span>
                         <span className="text-slate-500 font-bold">
                           {member.totals.unrecorded}?
                         </span>
-                      </div>
-                    </td>
-                    <td className="p-4 text-center">
-                      <div className="flex items-center justify-center gap-1.5 flex-wrap max-w-[200px] mx-auto">
-                        {activities.map((activity) => (
-                          <div key={activity.id} title={activity.title}>
-                            {getAttendancePill(
-                              member.attendances[activity.id] ?? null,
-                            )}
-                          </div>
-                        ))}
                       </div>
                     </td>
                   </tr>
