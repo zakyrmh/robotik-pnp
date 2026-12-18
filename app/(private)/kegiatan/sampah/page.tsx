@@ -36,6 +36,8 @@ export default async function KomdisTrashPage() {
 
   const initialAudience: "caang" | "anggota" =
     rawProfile.role === "admin-or" ? "caang" : "anggota";
+  const backPath =
+    rawProfile.role === "admin-or" ? "/kegiatan/or" : "/kegiatan";
 
   const res = await getDeletedActivities(initialAudience);
   const deletedActivities = res.success && res.data ? res.data : [];
@@ -44,7 +46,7 @@ export default async function KomdisTrashPage() {
     <TrashActivitiesClient
       initialDeletedActivities={deletedActivities}
       targetAudience={initialAudience}
-      backPath="/kegiatan"
+      backPath={backPath}
       userRole={rawProfile.role}
     />
   );

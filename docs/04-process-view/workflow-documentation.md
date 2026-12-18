@@ -10,7 +10,7 @@
 | :------------------------------------ | :-------------------------------------------------------------------------------------------------------- |
 | **ID Dokumen**                        | `DOC-PRC-WKF-01`                                                                                          |
 | **Versi Dokumen**                     | `v2.3.0` (Operational Production-Ready Release)                                                           |
-| **Tanggal Efektif**                   | 18 Desember 2026                                                                                         |
+| **Tanggal Efektif**                   | 18 Desember 2026                                                                                          |
 | **Klasifikasi Dokumen**               | **Internal Organisasi** (Dapat dipublikasikan terbatas)                                                   |
 | **Induk Kebijakan (_Master Policy_)** | _Business Process & Workflow Governance Policy_ (Bagian dari ISMS & Process Architecture UKM Robotik PNP) |
 | **Pemilik Dokumen (_Owner_)**         | Tim IT & Process Governance UKM Robotik PNP                                                               |
@@ -19,13 +19,13 @@
 
 ### Riwayat Perubahan Dokumen (_Change History_)
 
-|  Versi   |  Tanggal   | Penulis          | Ringkasan Perubahan                                                                                                                                                                                                         |
-| :------: | :--------: | :--------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `v1.0.0` | 02/08/2026 | Business Analyst | Draf awal dokumentasi alur kerja presensi, piket, dan rekrutmen berbasis diagram BPMN 2.0.                                                                                                                                  |
-| `v2.0.0` | 09/08/2026 | System Architect | Pembaruan: Sinkronisasi model BPMN XMI, penambahan Document Control baku, matriks RBAC, dan automasi.                                                                                                                       |
-| `v2.1.0` | 25/08/2026 | Lead Architect   | Pembaruan Total: Standarisasi 8 Role, penegasan Anggota Resmi, integrasi SOP Komdis (poin sanksi & ambang SP), peralihan Piket Workshop & Denda Dinamis ke Kestari, Cloudflare R2 Storage, dan pembaruan 8 Tahapan Alur OR. |
-| `v2.2.0` | 13/12/2026 | Process Governance | Penambahan spesifikasi alur tugas Oprec dengan jalur kiriman opsional, penilaian per caang, revisi, dan publikasi hasil. |
-| `v2.3.0` | 18/12/2026 | Process Governance | Penyelarasan fitur `generation` (angkatan caang): kegiatan caang dibatasi per angkatan (`activities.generation`), `registrations.generation` ditetapkan saat pendaftaran, dan alfa massal hanya untuk angkatan kegiatan. |
+|  Versi   |  Tanggal   | Penulis            | Ringkasan Perubahan                                                                                                                                                                                                         |
+| :------: | :--------: | :----------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `v1.0.0` | 02/08/2026 | Business Analyst   | Draf awal dokumentasi alur kerja presensi, piket, dan rekrutmen berbasis diagram BPMN 2.0.                                                                                                                                  |
+| `v2.0.0` | 09/08/2026 | System Architect   | Pembaruan: Sinkronisasi model BPMN XMI, penambahan Document Control baku, matriks RBAC, dan automasi.                                                                                                                       |
+| `v2.1.0` | 25/08/2026 | Lead Architect     | Pembaruan Total: Standarisasi 8 Role, penegasan Anggota Resmi, integrasi SOP Komdis (poin sanksi & ambang SP), peralihan Piket Workshop & Denda Dinamis ke Kestari, Cloudflare R2 Storage, dan pembaruan 8 Tahapan Alur OR. |
+| `v2.2.0` | 13/12/2026 | Process Governance | Penambahan spesifikasi alur tugas Oprec dengan jalur kiriman opsional, penilaian per caang, revisi, dan publikasi hasil.                                                                                                    |
+| `v2.3.0` | 18/12/2026 | Process Governance | Penyelarasan fitur `generation` (angkatan caang): kegiatan caang dibatasi per angkatan (`activities.generation`), `registrations.generation` ditetapkan saat pendaftaran, dan alfa massal hanya untuk angkatan kegiatan.    |
 
 ---
 
@@ -111,7 +111,9 @@ Sistem membagi manajemen kegiatan dan presensi ke dalam 2 (dua) kategori terpisa
    - **Sanksi**: Evaluasi kelulusan tahapan OR. Anggota resmi yang bertugas wajib hadir pada pelatihan caang dikenakan sanksi 5 poin jika tidak hadir.
    - **Aturan Angkatan (Generation)**:
      - Kegiatan caang hanya menjadi tanggungan caang dengan `registrations.generation` yang sama; caang angkatan baru tidak dihitung alfa pada kegiatan angkatan sebelumnya dan tidak melihat kegiatan tersebut (RLS).
+     - `admin-or` hanya dapat melihat dan mengelola kegiatan caang untuk angkatan aktif (`public.get_active_recruitment_generation()`, diturunkan dari `or_settings.periode_recruitment`); kegiatan ber-`generation` NULL tetap berlaku untuk semua angkatan. `super-admin` tidak dibatasi.
      - `registrations.generation` ditetapkan otomatis saat pendaftaran dari `or_settings.periode_recruitment` (mis. "OR-22" → 22). `NULL` diperlakukan berlaku untuk semua kegiatan.
+     - Notifikasi in-app kegiatan caang dikirim ke caang yang sudah onboard dan generation-nya cocok dengan kegiatan (NULL = semua angkatan).
      - Rekap presensi melewati kegiatan yang berakhir sebelum caang mendaftar. Alfa massal hanya menyapu caang dari angkatan kegiatan.
      - Kegiatan resmi anggota tidak terpengaruh aturan ini.
 
@@ -322,11 +324,11 @@ Spesifikasi ini menjelaskan alur yang diharapkan dan melengkapi halaman `/tugas`
 5. **Draf dan publikasi.** Penilaian tersimpan per caang sebagai draf sampai dipublikasikan. Draf tidak terlihat oleh caang. Setelah publikasi, setiap caang hanya dapat melihat nilai dan umpan balik miliknya.
 6. **Audit.** Pembuatan/perubahan tugas, penetapan target, kiriman atau revisi, penilaian, permintaan revisi, dan publikasi dicatat pada audit trail sesuai aturan proyek.
 
-| Aktivitas tugas Oprec | Super Admin | Admin-OR | Admin-Komdis | Anggota | Caang |
-| --- | :---: | :---: | :---: | :---: | :---: |
-| Membuat tugas, mengelola target, menilai, meminta revisi, mempublikasikan | [x] | [x] | [-] | [-] | [-] |
-| Mengirim/revisi kiriman untuk tugas yang ditargetkan | [-] | [-] | [-] | [-] | [x] |
-| Melihat instruksi dan hasil sendiri yang telah dipublikasikan | [-] | [-] | [-] | [-] | [x] |
+| Aktivitas tugas Oprec                                                     | Super Admin | Admin-OR | Admin-Komdis | Anggota | Caang |
+| ------------------------------------------------------------------------- | :---------: | :------: | :----------: | :-----: | :---: |
+| Membuat tugas, mengelola target, menilai, meminta revisi, mempublikasikan |     [x]     |   [x]    |     [-]      |   [-]   |  [-]  |
+| Mengirim/revisi kiriman untuk tugas yang ditargetkan                      |     [-]     |   [-]    |     [-]      |   [-]   |  [x]  |
+| Melihat instruksi dan hasil sendiri yang telah dipublikasikan             |     [-]     |   [-]    |     [-]      |   [-]   |  [x]  |
 
 ---
 
@@ -337,7 +339,7 @@ Matriks berikut menjabarkan hak akses operasional secara komprehensif untuk selu
 | Kode Alur Kerja | Tahapan Akses / Workflow Step                     | Super Admin |  Admin-Komdis   |   Admin-OR    | Admin-Kestari |  Admin-Divisi  | Anggota | Caang | Alumni |
 | :-------------- | :------------------------------------------------ | :---------: | :-------------: | :-----------: | :-----------: | :------------: | :-----: | :---: | :----: |
 | `WF-ATT-01A`    | Buat Sesi Kegiatan Resmi Organisasi               |     [x]     |       [x]       |      [-]      |      [-]      |      [-]       |   [-]   |  [-]  |  [-]   |
-| `WF-ATT-01B`    | Buat Sesi Kegiatan OR / Caang + Generation             |     [x]     |       [-]       |      [x]      |      [-]      |      [-]       |   [-]   |  [-]  |  [-]   |
+| `WF-ATT-01B`    | Buat Sesi Kegiatan OR / Caang + Generation        |     [x]     |       [-]       |      [x]      |      [-]      |      [-]       |   [-]   |  [-]  |  [-]   |
 | `WF-ATT-02A`    | Scan Presensi QR (Admin Scanner)                  |     [x]     | [x] _(Anggota)_ | [x] _(Caang)_ |      [-]      |      [-]       |   [-]   |  [-]  |  [-]   |
 | `WF-ATT-02B`    | Generate QR Presensi Pribadi (Peserta)            |     [x]     |       [x]       |      [x]      |      [x]      |      [x]       |   [x]   |  [x]  |  [x]   |
 | `WF-ATT-03`     | Approve Pengajuan Izin Presensi                   |     [x]     | [x] _(Anggota)_ | [x] _(Caang)_ |      [-]      |      [-]       |   [-]   |  [-]  |  [-]   |

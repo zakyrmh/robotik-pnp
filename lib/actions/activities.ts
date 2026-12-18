@@ -5,6 +5,7 @@ import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { ServerActionResponse } from "@/lib/types/action";
 import { normalizeAttendanceStatus } from "@/lib/utils/presensi";
 import { revalidatePath } from "next/cache";
+import { OR_SETTINGS_ID, parsePeriodeGeneration } from "@/lib/generation";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -109,6 +110,55 @@ function isAuthorizedForTargetAudience(
   if (targetAudience === "caang") return role === "admin-or";
   if (targetAudience === "anggota") return role === "admin-komdis";
   return false;
+}
+
+/**
+ * Active caang generation for the current recruitment period.
+ * Mirrors public.get_active_recruitment_generation() used by RLS.
+ */
+async function getActiveGeneration(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+): Promise<number | null> {
+  const { data } = await supabase
+    .from("or_settings")
+    .select("periode_recruitment")
+    .eq("id", OR_SETTINGS_ID)
+    .maybeSingle();
+  return parsePeriodeGeneration(data?.periode_recruitment);
+}
+
+/**
+ * admin-or manages caang activities of the active generation only
+ * (generation NULL = all generations); super-admin is unscoped.
+ */
+function isGenerationInScope(
+  role: string,
+  activityGeneration: number | null,
+  activeGeneration: number | null,
+): boolean {
+  if (role === "super-admin") return true;
+  if (activityGeneration === null) return true;
+  // Without an active period nothing is in scope; the RLS policy does the same.
+  if (activeGeneration === null) return false;
+  return activityGeneration === activeGeneration;
+}
+
+/**
+ * Message when the activity is outside admin-or's generation scope, else null.
+ * Members' activities are handled by audience RBAC, not generation scope.
+ */
+async function generationScopeError(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  role: string,
+  targetAudience: "caang" | "anggota",
+  activityGeneration: number | null,
+): Promise<string | null> {
+  if (targetAudience !== "caang" || role === "super-admin") return null;
+  const activeGeneration = await getActiveGeneration(supabase);
+  if (isGenerationInScope(role, activityGeneration, activeGeneration)) {
+    return null;
+  }
+  return "Akses ditolak. Kegiatan ini bukan bagian dari angkatan yang Anda kelola.";
 }
 
 // ─── GET: Daftar Kegiatan Aktif (belum di-soft-delete) ────────────────────────
@@ -255,7 +305,7 @@ export async function createActivity(
   const rawGeneration = formData.get("generation") as string | null;
   const generation =
     targetAudience === "caang" && rawGeneration
-      ? (Number.parseInt(rawGeneration, 10) || null)
+      ? Number.parseInt(rawGeneration, 10) || null
       : null;
 
   if (!isAuthorizedForTargetAudience(auth.role!, targetAudience)) {
@@ -264,6 +314,25 @@ export async function createActivity(
       message:
         "Akses ditolak. Anda tidak memiliki izin membuat kegiatan untuk target audience ini.",
     };
+  }
+
+  // admin-or hanya boleh menarget generation aktif; tanpa input generation,
+  // kegiatan caang otomatis mengikuti periode OR yang berjalan.
+  let scopedGeneration = generation;
+  if (targetAudience === "caang" && auth.role === "admin-or") {
+    const activeGeneration = await getActiveGeneration(auth.supabase);
+    if (
+      generation !== null &&
+      !isGenerationInScope(auth.role, generation, activeGeneration)
+    ) {
+      return {
+        success: false,
+        message: `Akses ditolak. Anda hanya dapat membuat kegiatan untuk angkatan ${activeGeneration ?? "aktif"}.`,
+      };
+    }
+    if (generation === null) {
+      scopedGeneration = activeGeneration;
+    }
   }
 
   const title = (formData.get("title") as string | null)?.trim();
@@ -330,7 +399,7 @@ export async function createActivity(
         location,
         banner_url: bannerUrl,
         target_audience: targetAudience,
-        generation,
+        generation: scopedGeneration,
         created_by: auth.user!.id,
       })
       .select("id")
@@ -345,6 +414,7 @@ export async function createActivity(
     }
 
     revalidatePath("/kegiatan");
+    revalidatePath("/kegiatan/or");
     revalidatePath("/kegiatan-absensi-caang");
     revalidatePath(
       targetAudience === "caang" ? "/presensi/caang" : "/presensi/anggota",
@@ -379,7 +449,7 @@ export async function updateActivity(
     // Ambil data kegiatan existing untuk verifikasi target_audience & izin
     const { data: existingActivity, error: fetchError } = await auth.supabase
       .from("activities")
-      .select("target_audience")
+      .select("target_audience, generation")
       .eq("id", activityId)
       .single();
 
@@ -398,6 +468,24 @@ export async function updateActivity(
       };
     }
 
+    // admin-or hanya mengelola kegiatan caang generation aktif.
+    if (targetAudience === "caang" && auth.role !== "super-admin") {
+      const activeGeneration = await getActiveGeneration(auth.supabase);
+      if (
+        !isGenerationInScope(
+          auth.role!,
+          existingActivity.generation,
+          activeGeneration,
+        )
+      ) {
+        return {
+          success: false,
+          message:
+            "Akses ditolak. Kegiatan ini bukan bagian dari angkatan yang Anda kelola.",
+        };
+      }
+    }
+
     const title = (formData.get("title") as string | null)?.trim();
     const description =
       (formData.get("description") as string | null)?.trim() || null;
@@ -410,6 +498,23 @@ export async function updateActivity(
       targetAudience === "caang" && rawGeneration
         ? Number.parseInt(rawGeneration, 10) || null
         : null;
+
+    // admin-or tidak boleh memindahkan kegiatan ke generation lain.
+    if (
+      targetAudience === "caang" &&
+      auth.role === "admin-or" &&
+      generation !== null
+    ) {
+      const activeGeneration = await getActiveGeneration(auth.supabase);
+      if (!isGenerationInScope(auth.role, generation, activeGeneration)) {
+        return {
+          success: false,
+          message:
+            "Akses ditolak. Anda hanya dapat menargetkan angkatan yang aktif.",
+        };
+      }
+    }
+
     const bannerFile = formData.get("banner") as File | null;
     const existingBannerUrl = formData.get("existing_banner_url") as
       | string
@@ -483,6 +588,7 @@ export async function updateActivity(
     }
 
     revalidatePath("/kegiatan");
+    revalidatePath("/kegiatan/or");
     revalidatePath("/kegiatan-absensi-caang");
     revalidatePath(`/kegiatan/${activityId}`);
     revalidatePath(
@@ -512,7 +618,7 @@ export async function softDeleteActivity(
   try {
     const { data: activity, error: fetchError } = await auth.supabase
       .from("activities")
-      .select("target_audience")
+      .select("target_audience, generation")
       .eq("id", activityId)
       .single();
 
@@ -533,6 +639,14 @@ export async function softDeleteActivity(
       };
     }
 
+    const genError = await generationScopeError(
+      auth.supabase,
+      auth.role!,
+      activity.target_audience as "caang" | "anggota",
+      activity.generation,
+    );
+    if (genError) return { success: false, message: genError };
+
     const { error } = await auth.supabase
       .from("activities")
       .update({ deleted_at: new Date().toISOString() })
@@ -547,6 +661,7 @@ export async function softDeleteActivity(
     }
 
     revalidatePath("/kegiatan");
+    revalidatePath("/kegiatan/or");
     revalidatePath("/kegiatan/sampah");
     revalidatePath("/kegiatan-absensi-caang");
     revalidatePath("/kegiatan-absensi-caang/trash");
@@ -583,7 +698,7 @@ export async function restoreActivity(
   try {
     const { data: activity, error: fetchError } = await auth.supabase
       .from("activities")
-      .select("target_audience")
+      .select("target_audience, generation")
       .eq("id", activityId)
       .single();
 
@@ -604,6 +719,14 @@ export async function restoreActivity(
       };
     }
 
+    const genError = await generationScopeError(
+      auth.supabase,
+      auth.role!,
+      activity.target_audience as "caang" | "anggota",
+      activity.generation,
+    );
+    if (genError) return { success: false, message: genError };
+
     const { error } = await auth.supabase
       .from("activities")
       .update({ deleted_at: null })
@@ -618,6 +741,7 @@ export async function restoreActivity(
     }
 
     revalidatePath("/kegiatan");
+    revalidatePath("/kegiatan/or");
     revalidatePath("/kegiatan/sampah");
     revalidatePath("/kegiatan-absensi-caang");
     revalidatePath("/kegiatan-absensi-caang/trash");
@@ -652,7 +776,7 @@ export async function hardDeleteActivity(
     // Ambil data kegiatan & banner_url sebelum dihapus
     const { data: activity, error: fetchError } = await auth.supabase
       .from("activities")
-      .select("banner_url, target_audience")
+      .select("banner_url, target_audience, generation")
       .eq("id", activityId)
       .single();
 
@@ -672,6 +796,14 @@ export async function hardDeleteActivity(
           "Akses ditolak. Anda tidak memiliki izin menghapus permanen kegiatan ini.",
       };
     }
+
+    const genError = await generationScopeError(
+      auth.supabase,
+      auth.role!,
+      activity.target_audience as "caang" | "anggota",
+      activity.generation,
+    );
+    if (genError) return { success: false, message: genError };
 
     // Hapus baris dari database
     const { error: deleteError } = await auth.supabase
@@ -698,6 +830,7 @@ export async function hardDeleteActivity(
     }
 
     revalidatePath("/kegiatan");
+    revalidatePath("/kegiatan/or");
     revalidatePath("/kegiatan/sampah");
     revalidatePath("/kegiatan-absensi-caang");
     revalidatePath("/kegiatan-absensi-caang/trash");
@@ -946,18 +1079,14 @@ export async function getCaangAttendanceSummary(): Promise<
         ) {
           continue;
         }
-        const rawStatus = (attendanceMap[profileId]?.[activity.id] ??
-          null) as
+        const rawStatus = (attendanceMap[profileId]?.[activity.id] ?? null) as
           | "hadir"
           | "izin"
           | "sakit"
           | "alfa"
           | "telat"
           | null;
-        const status = normalizeAttendanceStatus(
-          rawStatus,
-          activity.end_date,
-        );
+        const status = normalizeAttendanceStatus(rawStatus, activity.end_date);
         userAttendances[activity.id] = status;
         if (status) {
           totals[status]++;

@@ -11,6 +11,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
 import { EditKomdisActivityDialog } from "@/components/features/komdis/edit-komdis-activity-dialog";
+import { EditCaangActivityDialog } from "@/components/features/kegiatan/edit-caang-activity-dialog";
 import { softDeleteKomdisActivity } from "@/lib/actions/komdis";
 import {
   softDeleteActivity,
@@ -36,6 +37,17 @@ export function ActivityDetailActions({
   const [isEditing, setIsEditing] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
+  // Dialog edit Komdis hanya sah untuk kegiatan ber-audiens anggota;
+  // kegiatan caang dikelola via updateActivity (RBAC audiens).
+  const isKomdisActivity = activity.target_audience === "anggota";
+
+  const backPath =
+    activity.target_audience === "caang"
+      ? userRole === "super-admin" || userRole === "admin-or"
+        ? "/kegiatan/or"
+        : "/kegiatan"
+      : "/kegiatan";
+
   const handleSoftDelete = async () => {
     if (
       !confirm(
@@ -50,10 +62,7 @@ export function ActivityDetailActions({
 
     try {
       let res;
-      if (
-        activity.target_audience === "anggota" &&
-        userRole === "admin-komdis"
-      ) {
+      if (isKomdisActivity && userRole === "admin-komdis") {
         await softDeleteKomdisActivity(activity.id);
         res = {
           success: true,
@@ -66,7 +75,7 @@ export function ActivityDetailActions({
       toast.dismiss(toastId);
       if (res.success) {
         toast.success(res.message);
-        router.push("/kegiatan");
+        router.push(backPath);
       } else {
         toast.error(res.message);
       }
@@ -106,7 +115,13 @@ export function ActivityDetailActions({
       )}
 
       <Button
-        onClick={() => router.push(`/presensi/${activity.id}`)}
+        onClick={() =>
+          router.push(
+            activity.target_audience === "caang"
+              ? `/presensi/caang/${activity.id}`
+              : `/presensi/${activity.id}`,
+          )
+        }
         size="sm"
         className="rounded-md bg-primary text-primary-foreground hover:bg-primary-hover text-xs font-medium h-9 px-4 w-full sm:w-auto"
       >
@@ -114,17 +129,28 @@ export function ActivityDetailActions({
         {isAttendanceActive ? "Absen Sekarang" : "Buka Modul Presensi"}
       </Button>
 
-      {isEditing && (
-        <EditKomdisActivityDialog
-          activity={activity}
-          isOpen={isEditing}
-          onClose={() => setIsEditing(false)}
-          onSuccess={() => {
-            setIsEditing(false);
-            router.refresh();
-          }}
-        />
-      )}
+      {isEditing &&
+        (isKomdisActivity ? (
+          <EditKomdisActivityDialog
+            activity={activity}
+            isOpen={isEditing}
+            onClose={() => setIsEditing(false)}
+            onSuccess={() => {
+              setIsEditing(false);
+              router.refresh();
+            }}
+          />
+        ) : (
+          <EditCaangActivityDialog
+            activity={activity}
+            isOpen={isEditing}
+            onClose={() => setIsEditing(false)}
+            onSuccess={() => {
+              setIsEditing(false);
+              router.refresh();
+            }}
+          />
+        ))}
     </div>
   );
 }

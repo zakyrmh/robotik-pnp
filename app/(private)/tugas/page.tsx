@@ -61,6 +61,12 @@ export default async function TugasPage() {
     .select("*")
     .order("due_date", { ascending: true });
 
+  // Daftar caang sebagai sasaran default tugas baru.
+  const { data: caangProfiles } = await supabase
+    .from("profiles")
+    .select("id")
+    .eq("role", "caang");
+
   const isAdmin = ["admin-or", "super-admin"].includes(rawProfile.role);
 
   let formattedSubmissions = [];
@@ -153,6 +159,7 @@ export default async function TugasPage() {
       }}
       tasks={formattedTasks}
       submissions={formattedSubmissions}
+      caangProfileIds={(caangProfiles ?? []).map((p) => p.id)}
     />
   );
 }

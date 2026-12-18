@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { uploadToR2 } from "@/lib/storage/r2";
+import { OR_SETTINGS_ID, parsePeriodeGeneration } from "@/lib/generation";
 
 // ============================================================
 // Types
@@ -307,11 +308,11 @@ export async function savePersonalData(data: PersonalData) {
       const { data: orSettings } = await supabase
         .from("or_settings")
         .select("periode_recruitment")
-        .eq("id", "00000000-0000-0000-0000-000000000000")
+        .eq("id", OR_SETTINGS_ID)
         .maybeSingle();
-      const generationMatch =
-        orSettings?.periode_recruitment?.match(/(\d+)\s*$/);
-      const generation = generationMatch ? Number(generationMatch[1]) : null;
+      const generation = parsePeriodeGeneration(
+        orSettings?.periode_recruitment,
+      );
 
       const { error: insertError } = await supabase
         .from("registrations")

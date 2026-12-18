@@ -2,11 +2,15 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { ServerActionResponse } from "@/lib/types/action";
+import { revalidatePath } from "next/cache";
+import { recordAuditLog } from "@/lib/audit";
 
 interface CreateTaskInput {
   title: string;
   description: string;
   dueDate: string; // ISO String
+  targetProfileIds: string[];
+  submissionRequired: boolean;
 }
 
 /**
@@ -55,8 +59,21 @@ export async function createTask(
       };
     }
 
-    const { title, description, dueDate } = data;
-    if (!title || !description || !dueDate) {
+    const {
+      title,
+      description,
+      dueDate,
+      targetProfileIds,
+      submissionRequired,
+    } = data;
+    if (
+      !title?.trim() ||
+      !description?.trim() ||
+      !dueDate ||
+      !Array.isArray(targetProfileIds) ||
+      targetProfileIds.length === 0 ||
+      !Number.isFinite(Date.parse(dueDate))
+    ) {
       return {
         success: false,
         message: "Semua kolom input wajib diisi.",
@@ -72,6 +89,8 @@ export async function createTask(
         description,
         due_date: dueDate,
         created_by: user.id,
+        submission_required: submissionRequired,
+        published: true,
       })
       .select("id")
       .single();
@@ -86,6 +105,31 @@ export async function createTask(
         },
       };
     }
+
+    const { error: targetError } = await supabase
+      .from("task_targets")
+      .insert(
+        [...new Set(targetProfileIds)].map((profile_id) => ({
+          task_id: newTask.id,
+          profile_id,
+        })),
+      );
+    if (targetError) {
+      await supabase.from("tasks").delete().eq("id", newTask.id);
+      return {
+        success: false,
+        message: "Gagal menetapkan caang untuk tugas.",
+        error: { code: "DATABASE_ERROR", details: targetError.message },
+      };
+    }
+
+    await recordAuditLog({
+      actorId: user.id,
+      actionType: "CREATE_OPREC_TASK",
+      details: `Tugas ${newTask.id} dibuat dengan ${targetProfileIds.length} target.`,
+    });
+    revalidatePath("/manajemen-tugas");
+    revalidatePath("/tugas");
 
     return {
       success: true,
@@ -165,6 +209,23 @@ export async function submitTaskSubmission(
       };
     }
 
+    const { data: task } = await supabase
+      .from("tasks")
+      .select("due_date, submission_required")
+      .eq("id", taskId)
+      .single();
+    if (
+      !task ||
+      !task.submission_required ||
+      new Date(task.due_date) < new Date()
+    ) {
+      return {
+        success: false,
+        message: "Tugas tidak menerima kiriman atau tenggat telah lewat.",
+        error: { code: "DEADLINE_PASSED", details: "Submission unavailable" },
+      };
+    }
+
     // 2. Validate file extension (TS-LMS-01: text, image, docx, pdf)
     const allowedExtensions = [
       "txt",
@@ -219,6 +280,7 @@ export async function submitTaskSubmission(
           submission_url: filePath,
           notes: notes || null,
           status: "diperiksa", // Update status to 'diperiksa' upon submit
+          published: false,
           updated_at: new Date().toISOString(),
         },
         {
@@ -322,6 +384,7 @@ export async function gradeTaskSubmission(
         feedback: feedback || null,
         status: status as "belum_selesai" | "diperiksa" | "selesai" | "revisi",
         graded_by: adminUser.id,
+        published: false,
         updated_at: new Date().toISOString(),
       })
       .eq("id", submissionId);
@@ -333,6 +396,14 @@ export async function gradeTaskSubmission(
         error: { code: "DATABASE_ERROR", details: updateError.message },
       };
     }
+
+    await recordAuditLog({
+      actorId: adminUser.id,
+      actionType: "GRADE_OPREC_TASK",
+      details: `Penilaian draf untuk submission ${submissionId}.`,
+    });
+    revalidatePath("/manajemen-tugas");
+    revalidatePath("/tugas");
 
     return {
       success: true,
@@ -346,4 +417,52 @@ export async function gradeTaskSubmission(
       error: { code: "SERVER_ERROR", details: errMsg },
     };
   }
+}
+
+export async function publishTaskResults(
+  taskId: string,
+): Promise<ServerActionResponse> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user)
+    return {
+      success: false,
+      message: "Sesi tidak ditemukan.",
+      error: { code: "UNAUTHORIZED", details: "Unauthenticated" },
+    };
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .single();
+  if (!profile || !["admin-or", "super-admin"].includes(profile.role))
+    return {
+      success: false,
+      message: "Akses ditolak.",
+      error: { code: "FORBIDDEN", details: "Unauthorized role" },
+    };
+  const { error } = await supabase
+    .from("task_submissions")
+    .update({ published: true })
+    .eq("task_id", taskId)
+    .not("grade", "is", null);
+  if (error)
+    return {
+      success: false,
+      message: "Gagal mempublikasikan nilai.",
+      error: { code: "DATABASE_ERROR", details: error.message },
+    };
+  await recordAuditLog({
+    actorId: user.id,
+    actionType: "PUBLISH_OPREC_TASK_RESULTS",
+    details: `Hasil tugas ${taskId} dipublikasikan.`,
+  });
+  revalidatePath("/manajemen-tugas");
+  revalidatePath("/tugas");
+  return {
+    success: true,
+    message: "Nilai yang telah dinilai berhasil dipublikasikan.",
+  };
 }

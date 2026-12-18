@@ -7,15 +7,15 @@ const { mockSupabase } = vi.hoisted(() => {
       auth: {
         getUser: vi.fn(),
       },
-      from: vi.fn().mockReturnThis(),
-      select: vi.fn().mockReturnThis(),
-      eq: vi.fn().mockReturnThis(),
-      single: vi.fn().mockReturnThis(),
-      insert: vi.fn().mockReturnThis(),
-      update: vi.fn().mockReturnThis(),
-      upsert: vi.fn().mockReturnThis(),
+      from: vi.fn(),
+      select: vi.fn(),
+      eq: vi.fn(),
+      single: vi.fn(),
+      insert: vi.fn(),
+      update: vi.fn(),
+      upsert: vi.fn(),
       storage: {
-        from: vi.fn().mockReturnThis(),
+        from: vi.fn(),
         upload: vi.fn(),
       },
     },
@@ -26,9 +26,32 @@ vi.mock("@/lib/supabase/server", () => ({
   createClient: vi.fn().mockResolvedValue(mockSupabase),
 }));
 
+vi.mock("next/cache", () => ({
+  revalidatePath: vi.fn(),
+}));
+
+vi.mock("@/lib/audit", () => ({
+  recordAuditLog: vi.fn().mockResolvedValue(undefined),
+}));
+
+/** Set ulang chain mock Supabase ke perilaku default (query builder). */
+function resetSupabaseMock() {
+  mockSupabase.from.mockReset().mockReturnValue(mockSupabase);
+  mockSupabase.select.mockReset().mockReturnValue(mockSupabase);
+  mockSupabase.eq.mockReset().mockReturnValue(mockSupabase);
+  mockSupabase.single.mockReset().mockReturnValue(mockSupabase);
+  mockSupabase.insert.mockReset().mockReturnValue(mockSupabase);
+  mockSupabase.update.mockReset().mockReturnValue(mockSupabase);
+  mockSupabase.upsert.mockReset().mockReturnValue(mockSupabase);
+  mockSupabase.storage.from.mockReset().mockReturnValue(mockSupabase.storage);
+  mockSupabase.storage.upload.mockReset().mockResolvedValue({ error: null });
+  mockSupabase.auth.getUser.mockReset();
+}
+
 describe("Tasks LMS Server Actions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetSupabaseMock();
   });
 
   describe("createTask", () => {
@@ -42,6 +65,8 @@ describe("Tasks LMS Server Actions", () => {
         title: "Task 1",
         description: "Desc",
         dueDate: new Date().toISOString(),
+        targetProfileIds: ["profile-1"],
+        submissionRequired: false,
       });
       expect(res.success).toBe(false);
       expect(res.error?.code).toBe("FORBIDDEN");
@@ -51,17 +76,21 @@ describe("Tasks LMS Server Actions", () => {
       mockSupabase.auth.getUser.mockResolvedValueOnce({
         data: { user: { id: "admin-id" } },
       });
-      mockSupabase.single.mockResolvedValueOnce({ data: { role: "admin-or" } });
-      mockSupabase.insert.mockReturnThis();
-      mockSupabase.select.mockReturnThis();
-      mockSupabase.single.mockResolvedValueOnce({
-        data: { id: "new-task-id" },
-      });
+      // 1) Profil admin, 2) hasil insert task.
+      mockSupabase.single
+        .mockResolvedValueOnce({ data: { role: "admin-or" } })
+        .mockResolvedValueOnce({ data: { id: "new-task-id" } });
+      // Insert task memakai chain select().single(), insert target memakai chain langsung.
+      mockSupabase.insert
+        .mockReturnValueOnce(mockSupabase)
+        .mockResolvedValueOnce({ error: null });
 
       const res = await createTask({
         title: "Task 1",
         description: "Desc",
         dueDate: new Date().toISOString(),
+        targetProfileIds: ["profile-1"],
+        submissionRequired: false,
       });
       expect(res.success).toBe(true);
       expect(res.data?.id).toBe("new-task-id");
@@ -73,7 +102,14 @@ describe("Tasks LMS Server Actions", () => {
       mockSupabase.auth.getUser.mockResolvedValueOnce({
         data: { user: { id: "user-id" } },
       });
-      mockSupabase.single.mockResolvedValueOnce({ data: { role: "caang" } });
+      mockSupabase.single
+        .mockResolvedValueOnce({ data: { role: "caang" } })
+        .mockResolvedValueOnce({
+          data: {
+            due_date: new Date(Date.now() + 60_000).toISOString(),
+            submission_required: true,
+          },
+        });
 
       const formData = new FormData();
       formData.append("task_id", "task-id");

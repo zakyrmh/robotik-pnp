@@ -57,6 +57,12 @@ export interface KegiatanClientProps {
   variant?: "membership" | "caang-recruitment";
   userRole?: string;
   initialAudience?: "caang" | "anggota";
+  /** Kunci audiens ke `initialAudience` dan sembunyikan tab pengalih. */
+  lockAudience?: boolean;
+  /** Generation aktif (periode OR berjalan): default & batas untuk admin-or. */
+  activeGeneration?: number | null;
+  heading?: string;
+  subheading?: string;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -115,6 +121,14 @@ function getActivityStatus(
   return "completed";
 }
 
+// Kegiatan caang punya halaman detail sendiri di /kegiatan/or/[id] agar
+// sidebar menyorot menu Kegiatan OR, bukan Kegiatan (Kedisiplinan).
+function activityDetailHref(activity: ActivityItem): string {
+  return activity.target_audience === "caang"
+    ? `/kegiatan/or/${activity.id}`
+    : `/kegiatan/${activity.id}`;
+}
+
 function isAttendanceWindowActive(activity: ActivityItem): boolean {
   const now = new Date();
   const openAt = activity.checkin_open_at
@@ -143,6 +157,10 @@ export function KegiatanClient({
   variant = "membership",
   userRole,
   initialAudience,
+  lockAudience = false,
+  activeGeneration = null,
+  heading,
+  subheading,
 }: KegiatanClientProps = {}) {
   const supabase = createClient();
   const router = useRouter();
@@ -158,12 +176,16 @@ export function KegiatanClient({
       (userRole === "caang" || userRole === "admin-or" ? "caang" : "anggota"),
   );
 
-  const canSwitchAudience =
-    activeRole === "super-admin" || activeRole === "admin-or";
+  // Pengalih audien hanya untuk super-admin; admin-or mengelola caang di
+  // /kegiatan/or sehingga /kegiatan cukup menampilkan audien anggota.
+  const canSwitchAudience = !lockAudience && activeRole === "super-admin";
   const canManage =
     activeAudience === "caang"
       ? activeRole === "super-admin" || activeRole === "admin-or"
       : activeRole === "super-admin" || activeRole === "admin-komdis";
+
+  // Admin-or terikat ke angkatan aktif periode OR; super-admin bebas.
+  const isGenerationLocked = isRecruitmentMode && activeRole === "admin-or";
 
   // Data & Client Refresh State
   const [activities, setActivities] =
@@ -217,6 +239,9 @@ export function KegiatanClient({
 
   useEffect(() => {
     if (authLoading || !user) return;
+    // Halaman yang mengunci audiens (mis. /kegiatan/or) memakai data server
+    // dari prop; refetch klien hanya dibutuhkan saat audiens bisa berganti.
+    if (lockAudience) return;
     let isMounted = true;
 
     async function loadData() {
@@ -250,7 +275,7 @@ export function KegiatanClient({
     return () => {
       isMounted = false;
     };
-  }, [user, authLoading, supabase, refreshKey, activeAudience]);
+  }, [user, authLoading, supabase, refreshKey, activeAudience, lockAudience]);
 
   // Dynamic telemetry calculations
   const stats = useMemo<{
@@ -358,7 +383,12 @@ export function KegiatanClient({
   // Open Form Handlers
   const openAddForm = () => {
     setEditingActivity(null);
-    setForm(emptyForm);
+    // Admin-or selalu membuat kegiatan untuk angkatan aktif.
+    setForm({
+      ...emptyForm,
+      generation:
+        isGenerationLocked && activeGeneration ? String(activeGeneration) : "",
+    });
     setBannerFile(null);
     setBannerPreview(null);
     setIsFormOpen(true);
@@ -506,14 +536,16 @@ export function KegiatanClient({
             </div>
             <div>
               <h1 className="font-display font-semibold tracking-tight text-lg sm:text-xl text-foreground">
-                {activeAudience === "caang"
-                  ? "Kegiatan & Absensi Caang"
-                  : "Kegiatan UKM Robotik"}
+                {heading ||
+                  (activeAudience === "caang"
+                    ? "Kegiatan & Absensi Caang"
+                    : "Kegiatan UKM Robotik")}
               </h1>
               <p className="text-sm text-muted-foreground mt-0.5">
-                {activeAudience === "caang"
-                  ? "Manajemen kegiatan dan rekap absensi Calon Anggota UKM Robotik PNP"
-                  : "Agenda pelatihan, rapat, dan workshop teknologi robotik PNP"}
+                {subheading ||
+                  (activeAudience === "caang"
+                    ? "Manajemen kegiatan dan rekap absensi Calon Anggota UKM Robotik PNP"
+                    : "Agenda pelatihan, rapat, dan workshop teknologi robotik PNP")}
               </p>
             </div>
           </div>
@@ -869,7 +901,7 @@ export function KegiatanClient({
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => router.push(`/kegiatan/${activity.id}`)}
+                    onClick={() => router.push(activityDetailHref(activity))}
                     className="rounded-md border-border text-foreground font-medium text-xs px-3 h-8 hover:bg-muted"
                   >
                     <HugeiconsIcon icon={EyeIcon} size={14} />
@@ -980,7 +1012,7 @@ export function KegiatanClient({
                       <div className="text-micro text-muted-foreground mt-0.5 uppercase tracking-wide">
                         Audience: {activity.target_audience}
                         {activity.target_audience === "caang" &&
-                          activity.generation
+                        activity.generation
                           ? ` · Gen ${activity.generation}`
                           : ""}
                       </div>
@@ -1017,7 +1049,7 @@ export function KegiatanClient({
                           variant="outline"
                           size="sm"
                           onClick={() =>
-                            router.push(`/kegiatan/${activity.id}`)
+                            router.push(activityDetailHref(activity))
                           }
                           className="rounded-md border-border text-foreground font-medium text-xs h-8 px-2.5 hover:bg-muted"
                         >
@@ -1132,7 +1164,14 @@ export function KegiatanClient({
                     }
                     placeholder="Contoh: 22 (kosongkan jika untuk semua angkatan)"
                     className="rounded-md h-9 bg-card border-border text-sm focus-visible:border-primary focus-visible:ring-primary/20"
+                    disabled={isGenerationLocked}
                   />
+                  {isGenerationLocked && (
+                    <p className="text-xs text-muted-foreground">
+                      Terkunci ke angkatan aktif ({activeGeneration ?? "-"}
+                      ).
+                    </p>
+                  )}
                 </div>
               )}
 

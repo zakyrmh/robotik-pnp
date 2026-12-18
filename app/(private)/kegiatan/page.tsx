@@ -30,9 +30,10 @@ export default async function KegiatanPage() {
   const rawProfile = profile as { id: string; role: string } | null;
   const userRole = rawProfile?.role || "anggota";
 
-  // Penentuan audien awal berdasarkan role
+  // Penentuan audien awal berdasarkan role. Admin OR melihat kegiatan
+  // anggota di sini (view-only); kelola kegiatan caang ada di /kegiatan/or.
   const initialAudience: "caang" | "anggota" =
-    userRole === "caang" || userRole === "admin-or" ? "caang" : "anggota";
+    userRole === "caang" ? "caang" : "anggota";
 
   const res = await getActivities(initialAudience);
   const initialActivities: ActivityItem[] =

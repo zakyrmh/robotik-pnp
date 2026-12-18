@@ -146,9 +146,15 @@ interface TasksClientProps {
   };
   tasks: Task[];
   submissions: Submission[];
+  caangProfileIds: string[];
 }
 
-export function TasksClient({ profile, tasks, submissions }: TasksClientProps) {
+export function TasksClient({
+  profile,
+  tasks,
+  submissions,
+  caangProfileIds,
+}: TasksClientProps) {
   const router = useRouter();
   const isAdmin = ["admin-or", "super-admin"].includes(profile.role);
 
@@ -182,8 +188,15 @@ export function TasksClient({ profile, tasks, submissions }: TasksClientProps) {
   // Create Task Handler
   const handleCreateTask = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTitle || !newDescription || !newDueDate) {
-      toast.error("Semua field wajib diisi.");
+    if (
+      !newTitle ||
+      !newDescription ||
+      !newDueDate ||
+      caangProfileIds.length === 0
+    ) {
+      toast.error(
+        "Semua field wajib diisi, dan harus ada setidaknya satu calon anggota sebagai sasaran.",
+      );
       return;
     }
 
@@ -195,6 +208,8 @@ export function TasksClient({ profile, tasks, submissions }: TasksClientProps) {
         title: newTitle,
         description: newDescription,
         dueDate: new Date(newDueDate).toISOString(),
+        targetProfileIds: caangProfileIds,
+        submissionRequired: true,
       });
 
       toast.dismiss(loadToast);

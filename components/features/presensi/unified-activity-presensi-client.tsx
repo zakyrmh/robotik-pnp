@@ -25,6 +25,8 @@ interface UnifiedActivityPresensiClientProps {
     full_name: string | null;
     nim: string | null;
   };
+  /** Batasi manajer ke tabel rekap saja (tanpa pemindai QR & QR pribadi). */
+  recapOnly?: boolean;
   activityDetailData?: ActivityAttendanceDetailResult | null;
   boardData?: AttendanceBoardData | null;
   activityInfo?: {
@@ -44,6 +46,7 @@ export function UnifiedActivityPresensiClient({
   activityId,
   canManage,
   profile,
+  recapOnly = false,
   activityDetailData,
   activityInfo,
   boardData,
@@ -51,6 +54,10 @@ export function UnifiedActivityPresensiClient({
   const [managerView, setManagerView] = useState<"scanner" | "rekap" | "my_qr">(
     "scanner",
   );
+
+  // Halaman rekap-only langsung menampilkan tabel dan tidak merender
+  // pemindai QR / QR pribadi sama sekali.
+  const effectiveView = recapOnly ? "rekap" : managerView;
 
   const title =
     activityDetailData?.activity.title ||
@@ -102,7 +109,7 @@ export function UnifiedActivityPresensiClient({
         </div>
 
         {/* Manager Mode Switcher Tabs */}
-        {canManage && (
+        {canManage && !recapOnly && (
           <div className="flex border border-border bg-card rounded-lg p-1 gap-1 shadow-xs w-full sm:w-auto">
             <button
               type="button"
@@ -149,7 +156,7 @@ export function UnifiedActivityPresensiClient({
       {/* Main Content Area */}
       {canManage ? (
         <>
-          {managerView === "scanner" && (
+          {effectiveView === "scanner" && (
             <div className="max-w-4xl mx-auto">
               <KomdisScannerView
                 activityId={activityId}
@@ -158,7 +165,7 @@ export function UnifiedActivityPresensiClient({
             </div>
           )}
 
-          {managerView === "rekap" && activityDetailData && (
+          {effectiveView === "rekap" && activityDetailData && (
             <ActivityAttendanceDetailClient
               initialData={activityDetailData}
               backHref={backHref}
@@ -166,7 +173,7 @@ export function UnifiedActivityPresensiClient({
             />
           )}
 
-          {managerView === "my_qr" && (
+          {effectiveView === "my_qr" && (
             <AnggotaQrView
               activityId={activityId}
               activityTitle={title}

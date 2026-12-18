@@ -10,6 +10,7 @@ import {
   UserCog,
   ScrollText,
   CalendarDays,
+  CalendarPlus,
   CalendarCheck2,
   FileText,
   AlertTriangle,
@@ -117,6 +118,13 @@ const allMenuItems = {
     href: "/kegiatan",
     icon: CalendarDays,
     module: "kedisiplinan" as ModuleKey,
+    adminOnly: false,
+  },
+  kegiatanOr: {
+    title: "Kegiatan OR",
+    href: "/kegiatan/or",
+    icon: CalendarPlus,
+    module: "openRecruitment" as ModuleKey,
     adminOnly: false,
   },
   presensiSaya: {
@@ -261,6 +269,7 @@ const roleMenuKeys: Record<string, MenuKey[]> = {
     "manajemenCaang",
     "manajemenKelompokCaang",
     "manajemenMagang",
+    "kegiatanOr",
   ],
   "super-admin": [
     "dashboard",
@@ -282,6 +291,7 @@ const roleMenuKeys: Record<string, MenuKey[]> = {
     "manajemenKelompokCaang",
     "manajemenMagang",
     "pengaturanOr",
+    "kegiatanOr",
   ],
 };
 
@@ -303,7 +313,6 @@ const menuOrderWithinModule: Record<ModuleKey, MenuKey[]> = {
   kedisiplinan: [
     "kegiatan",
     "presensiSaya",
-    "presensiCaang",
     "presensiAnggota",
     "perizinan",
     "kedisiplinan",
@@ -312,6 +321,8 @@ const menuOrderWithinModule: Record<ModuleKey, MenuKey[]> = {
   openRecruitment: [
     "dashboardPendaftaranCaang",
     "manajemenCaang",
+    "kegiatanOr",
+    "presensiCaang",
     "manajemenKelompokCaang",
     "manajemenMagang",
     "pengaturanOr",
@@ -563,26 +574,18 @@ function NavLink({
 // ─────────────────────────────────────────────────────────────
 function ModuleSectionBlock({
   section,
-  pathname,
+  activeKey,
   collapsed,
   isFirst,
   onNavigate,
 }: {
   section: ModuleSection;
-  pathname: string;
+  activeKey: MenuKey | undefined;
   collapsed: boolean;
   isFirst: boolean;
   onNavigate?: () => void;
 }) {
   const group = moduleGroups[section.module];
-  // Pilih href paling spesifik yang cocok agar route bersarang seperti
-  // `/presensi/caang` tidak ikut menyalakan menu induk `/presensi`.
-  const activeKey = section.keys.reduce<MenuKey | undefined>((best, key) => {
-    const href = allMenuItems[key].href;
-    if (!isActiveLink(pathname, href)) return best;
-    if (!best) return key;
-    return href.length > allMenuItems[best].href.length ? key : best;
-  }, undefined);
   const hasActive = activeKey !== undefined;
 
   if (collapsed) {
@@ -700,6 +703,18 @@ function SidebarNav({
   collapsed: boolean;
   onNavigate?: () => void;
 }) {
+  // Pilih satu href paling spesifik yang cocok di SELURUH menu (lintas modul)
+  // agar route bersarang seperti `/presensi/caang` tidak ikut menyalakan menu
+  // induk `/presensi` yang tinggal di modul berbeda.
+  const activeKey = sections
+    .flatMap((section) => section.keys)
+    .reduce<MenuKey | undefined>((best, key) => {
+      const href = allMenuItems[key].href;
+      if (!isActiveLink(pathname, href)) return best;
+      if (!best) return key;
+      return href.length > allMenuItems[best].href.length ? key : best;
+    }, undefined);
+
   return (
     <nav
       aria-label="Navigasi utama"
@@ -714,7 +729,11 @@ function SidebarNav({
               <ModuleSectionBlock
                 key={section.module}
                 section={section}
-                pathname={pathname}
+                activeKey={
+                  activeKey && section.keys.includes(activeKey)
+                    ? activeKey
+                    : undefined
+                }
                 collapsed={collapsed}
                 isFirst={index === 0}
                 onNavigate={onNavigate}
