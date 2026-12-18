@@ -3,11 +3,11 @@
 
 <!-- BEGIN:nextjs-agent-rules -->
 
-# Next.js: ALWAYS read docs before coding
+## This is NOT the Next.js you know
 
-Before executing any Next.js work, locate and read the relevant documentation
-in `node_modules/next/dist/docs/` or using the context tools. Your pre-training
-may be outdated — the current docs and source specifications are the ground truth.
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
 
@@ -367,3 +367,11 @@ Aturan memori ini **mengikat** dan berlaku untuk setiap sesi di repo ini. Sumber
 - [ ] **Jika tidak — nyatakan eksplisit** bahwa tidak ada catatan memori baru yang perlu dibuat, beserta alasannya.
 
 Jangan menunda atau melewati langkah ini "karena tugas kecil" — disiplin ini yang menjaga _context awareness_ lintas sesi.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
