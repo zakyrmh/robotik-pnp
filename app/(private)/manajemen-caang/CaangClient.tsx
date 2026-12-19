@@ -41,6 +41,15 @@ import {
 } from "@/lib/actions/caang";
 import { cn } from "@/lib/utils";
 import Image from "next/image";
+import { useMediaQuery } from "@/hooks/use-media-query";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerHeader,
+  DrawerFooter,
+  DrawerTitle,
+  DrawerDescription,
+} from "@/components/ui/drawer";
 
 export interface CaangItem {
   profileId: string;
@@ -207,6 +216,8 @@ function isValidImageUrl(url: string | null | undefined): url is string {
 
 export function CaangClient({ initialCaang }: CaangClientProps) {
   const router = useRouter();
+  // Detail view: modal lebar di desktop, bottom drawer di mobile.
+  const isMobile = useMediaQuery("(max-width: 767px)");
 
   // Calculate statistics from initialCaang
   const stats = useMemo(() => {
@@ -298,24 +309,41 @@ export function CaangClient({ initialCaang }: CaangClientProps) {
     return Array.from(majors).sort();
   }, [initialCaang]);
 
-  // Filtered Caang list
+  // Filtered Caang list (default: accepted candidates first, then full name A-Z)
   const filteredCaang = useMemo(() => {
-    return initialCaang.filter((item) => {
-      const q = search.toLowerCase();
-      const matchSearch =
-        !q ||
-        item.fullName.toLowerCase().includes(q) ||
-        item.nim.toLowerCase().includes(q) ||
-        item.email.toLowerCase().includes(q) ||
-        item.phoneNumber.toLowerCase().includes(q);
+    const STATUS_PRIORITY: Record<string, number> = {
+      verified: 0,
+      revision: 1,
+      pending: 2,
+      process: 3,
+      rejected: 4,
+    };
 
-      const matchMajor =
-        selectedMajor === "all" || item.majorName === selectedMajor;
-      const matchStatus =
-        selectedStatus === "all" || item.status === selectedStatus;
+    return initialCaang
+      .filter((item) => {
+        const q = search.toLowerCase();
+        const matchSearch =
+          !q ||
+          item.fullName.toLowerCase().includes(q) ||
+          item.nim.toLowerCase().includes(q) ||
+          item.email.toLowerCase().includes(q) ||
+          item.phoneNumber.toLowerCase().includes(q);
 
-      return matchSearch && matchMajor && matchStatus;
-    });
+        const matchMajor =
+          selectedMajor === "all" || item.majorName === selectedMajor;
+        const matchStatus =
+          selectedStatus === "all" || item.status === selectedStatus;
+
+        return matchSearch && matchMajor && matchStatus;
+      })
+      .sort((a, b) => {
+        const pa = STATUS_PRIORITY[a.status] ?? STATUS_PRIORITY.process;
+        const pb = STATUS_PRIORITY[b.status] ?? STATUS_PRIORITY.process;
+        if (pa !== pb) return pa - pb;
+        return a.fullName.localeCompare(b.fullName, "id", {
+          sensitivity: "base",
+        });
+      });
   }, [initialCaang, search, selectedMajor, selectedStatus]);
 
   // Row selection logic
@@ -652,6 +680,378 @@ export function CaangClient({ initialCaang }: CaangClientProps) {
       </div>
     );
   };
+
+  // Isi detail Caang dipakai bersama oleh modal desktop dan bottom drawer mobile.
+  const caangDetailBody = viewingCaang ? (
+    <>
+      {/* Detail Content Grid */}
+      <div className="space-y-5 py-4">
+        {/* Section 1: Utama & Foto */}
+        <div className="flex flex-col sm:flex-row gap-4 items-start pb-4 border-b border-border">
+          <div className="relative h-28 w-24 shrink-0 rounded-xl border border-border bg-secondary overflow-hidden flex items-center justify-center">
+            {isValidImageUrl(viewingCaang.photoUrl) ? (
+              <Image
+                src={viewingCaang.photoUrl}
+                alt={viewingCaang.fullName}
+                width={96}
+                height={112}
+                className="object-cover h-full w-full"
+                unoptimized
+              />
+            ) : (
+              <span className="font-heading text-2xl font-bold text-muted-foreground uppercase">
+                {viewingCaang.fullName.charAt(0)}
+              </span>
+            )}
+          </div>
+
+          <div className="space-y-1.5 flex-1 min-w-0">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <h3 className="font-heading font-bold text-lg text-foreground tracking-tight leading-tight">
+                {viewingCaang.fullName}
+              </h3>
+              {renderStatusDropdown(viewingCaang)}
+            </div>
+            <p className="text-xs font-mono font-semibold text-primary">
+              NIM: {viewingCaang.nim || "NIM TIDAK ADA"}
+            </p>
+            <p className="text-xs text-text-secondary">
+              Panggilan: {viewingCaang.nickname || "-"} • Gender:{" "}
+              {viewingCaang.gender === "L"
+                ? "Laki-laki"
+                : viewingCaang.gender === "P"
+                  ? "Perempuan"
+                  : "-"}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Tempat, Tgl Lahir: {viewingCaang.pob || "-"},{" "}
+              {viewingCaang.dob || "-"}
+            </p>
+
+            {/* Revision Note preview if any */}
+            {viewingCaang.status === "revision" &&
+              viewingCaang.revisionNotes && (
+                <div className="mt-2 p-2.5 rounded-lg bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 text-xs text-sky-800 dark:text-sky-300">
+                  <span className="font-semibold block mb-0.5">
+                    Catatan Revisi:
+                  </span>
+                  <p className="whitespace-pre-wrap">
+                    {viewingCaang.revisionNotes}
+                  </p>
+                </div>
+              )}
+          </div>
+        </div>
+
+        {/* Section 2: Informasi Akademik */}
+        <div className="space-y-2">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            Informasi Akademik
+          </h4>
+          <div className="grid grid-cols-2 gap-3 bg-secondary/60 p-3.5 rounded-xl border border-border/70 text-xs">
+            <div>
+              <span className="text-[10px] text-muted-foreground uppercase tracking-wider block font-semibold">
+                Program Studi
+              </span>
+              <span className="text-xs font-medium text-foreground">
+                {viewingCaang.studyProgramName || "Belum Memilih"}
+              </span>
+            </div>
+            <div>
+              <span className="text-[10px] text-muted-foreground uppercase tracking-wider block font-semibold">
+                Jurusan
+              </span>
+              <span className="text-xs font-medium text-foreground">
+                {viewingCaang.majorName || "Belum Memilih"}
+              </span>
+            </div>
+            <div>
+              <span className="text-[10px] text-muted-foreground uppercase tracking-wider block font-semibold">
+                Sekolah Asal
+              </span>
+              <span className="text-xs text-foreground">
+                {viewingCaang.highSchool || "-"}
+              </span>
+            </div>
+            <div>
+              <span className="text-[10px] text-muted-foreground uppercase tracking-wider block font-semibold">
+                Kelas Saat Ini
+              </span>
+              <span className="text-xs text-foreground">
+                {viewingCaang.currentClass || "-"}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Section 3: Kontak & Alamat */}
+        <div className="space-y-2">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            Kontak & Alamat
+          </h4>
+          <div className="grid grid-cols-2 gap-3 bg-secondary/60 p-3.5 rounded-xl border border-border/70 text-xs">
+            <div>
+              <span className="text-[10px] text-muted-foreground uppercase tracking-wider block font-semibold">
+                Email
+              </span>
+              <span className="text-xs text-foreground break-all font-mono">
+                {viewingCaang.email}
+              </span>
+            </div>
+            <div>
+              <span className="text-[10px] text-muted-foreground uppercase tracking-wider block font-semibold">
+                No. Telepon / WhatsApp
+              </span>
+              <span className="text-xs text-foreground font-mono">
+                {viewingCaang.phoneNumber || "-"}
+              </span>
+            </div>
+            <div className="col-span-2">
+              <span className="text-[10px] text-muted-foreground uppercase tracking-wider block font-semibold">
+                Alamat Asal
+              </span>
+              <span className="text-xs text-foreground">
+                {viewingCaang.originAddress || "-"}
+              </span>
+            </div>
+            <div className="col-span-2">
+              <span className="text-[10px] text-muted-foreground uppercase tracking-wider block font-semibold">
+                Alamat Domisili
+              </span>
+              <span className="text-xs text-foreground">
+                {viewingCaang.domicileAddress || "-"}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Section 4: Narasi Pendaftaran */}
+        <div className="space-y-2">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            Naratif & Pengalaman
+          </h4>
+          <div className="space-y-2.5">
+            <div className="bg-secondary/60 p-3.5 rounded-xl border border-border/70">
+              <span className="text-[10px] text-muted-foreground uppercase tracking-wider block font-semibold">
+                Motivasi Bergabung
+              </span>
+              <p className="text-xs text-text-secondary mt-1 whitespace-pre-wrap leading-relaxed">
+                {viewingCaang.motivation || "Tidak diisi"}
+              </p>
+            </div>
+            <div className="bg-secondary/60 p-3.5 rounded-xl border border-border/70">
+              <span className="text-[10px] text-muted-foreground uppercase tracking-wider block font-semibold">
+                Pengalaman Organisasi
+              </span>
+              <p className="text-xs text-text-secondary mt-1 whitespace-pre-wrap leading-relaxed">
+                {viewingCaang.orgExperience || "Tidak ada"}
+              </p>
+            </div>
+            <div className="bg-secondary/60 p-3.5 rounded-xl border border-border/70">
+              <span className="text-[10px] text-muted-foreground uppercase tracking-wider block font-semibold">
+                Prestasi / Penghargaan
+              </span>
+              <p className="text-xs text-text-secondary mt-1 whitespace-pre-wrap leading-relaxed">
+                {viewingCaang.achievements || "Tidak ada"}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Section 5: Bukti Administrasi & Pembayaran */}
+        <div className="space-y-2.5 border-t border-border pt-4">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            Berkas Persyaratan & Bukti Pembayaran
+          </h4>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            {/* KTM */}
+            <div className="bg-secondary/60 p-3.5 rounded-xl border border-border/70 flex flex-col justify-between">
+              <div>
+                <span className="text-[10px] text-muted-foreground uppercase tracking-wider block font-semibold">
+                  Bukti KTM / Mahasiswa
+                </span>
+                {viewingCaang.ktmUrl ? (
+                  <div className="relative h-32 w-full mt-2 rounded-lg border border-border overflow-hidden bg-background">
+                    <Image
+                      src={viewingCaang.ktmUrl}
+                      alt="KTM"
+                      fill
+                      className="object-contain"
+                      unoptimized
+                    />
+                  </div>
+                ) : (
+                  <p className="text-xs text-muted-foreground italic mt-2">
+                    Tidak diunggah
+                  </p>
+                )}
+              </div>
+              {viewingCaang.ktmUrl && (
+                <a
+                  href={viewingCaang.ktmUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-3 block text-center text-xs font-semibold text-primary hover:underline"
+                >
+                  Buka Gambar Penuh ↗
+                </a>
+              )}
+            </div>
+
+            {/* Bukti Bayar */}
+            <div className="bg-secondary/60 p-3.5 rounded-xl border border-border/70 flex flex-col justify-between">
+              <div>
+                <span className="text-[10px] text-muted-foreground uppercase tracking-wider block font-semibold">
+                  Bukti Pembayaran
+                </span>
+                <p className="text-[11px] text-muted-foreground mt-0.5">
+                  Metode:{" "}
+                  <strong className="text-foreground">
+                    {viewingCaang.paymentMethod || "Manual"}
+                  </strong>
+                </p>
+                {viewingCaang.paymentProofUrl ? (
+                  <div className="relative h-32 w-full mt-2 rounded-lg border border-border overflow-hidden bg-background">
+                    <Image
+                      src={viewingCaang.paymentProofUrl}
+                      alt="Bukti Bayar"
+                      fill
+                      className="object-contain"
+                      unoptimized
+                    />
+                  </div>
+                ) : (
+                  <p className="text-xs text-muted-foreground italic mt-2">
+                    Tidak diunggah
+                  </p>
+                )}
+              </div>
+              {viewingCaang.paymentProofUrl && (
+                <a
+                  href={viewingCaang.paymentProofUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-3 block text-center text-xs font-semibold text-primary hover:underline"
+                >
+                  Buka Gambar Penuh ↗
+                </a>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Section 6: Bukti Media Sosial */}
+        <div className="space-y-2.5 border-t border-border pt-4">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            Bukti Follow & Subscribe Media Sosial
+          </h4>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {/* IG Robotik */}
+            <div className="bg-secondary/60 p-3 rounded-xl border border-border/70 flex flex-col justify-between">
+              <div>
+                <span className="text-[10px] text-muted-foreground uppercase tracking-wider block font-semibold">
+                  IG Robotik PNP
+                </span>
+                {viewingCaang.proofFollowRobotik ? (
+                  <div className="relative h-28 w-full mt-2 rounded-lg border border-border overflow-hidden bg-background">
+                    <Image
+                      src={viewingCaang.proofFollowRobotik}
+                      alt="IG Robotik"
+                      fill
+                      className="object-contain"
+                      unoptimized
+                    />
+                  </div>
+                ) : (
+                  <p className="text-xs text-muted-foreground italic mt-2">
+                    Tidak ada
+                  </p>
+                )}
+              </div>
+              {viewingCaang.proofFollowRobotik && (
+                <a
+                  href={viewingCaang.proofFollowRobotik}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-2 block text-center text-[11px] font-semibold text-primary hover:underline"
+                >
+                  Buka Penuh ↗
+                </a>
+              )}
+            </div>
+
+            {/* IG MRC */}
+            <div className="bg-secondary/60 p-3 rounded-xl border border-border/70 flex flex-col justify-between">
+              <div>
+                <span className="text-[10px] text-muted-foreground uppercase tracking-wider block font-semibold">
+                  IG Minangkabau RC
+                </span>
+                {viewingCaang.proofFollowMrc ? (
+                  <div className="relative h-28 w-full mt-2 rounded-lg border border-border overflow-hidden bg-background">
+                    <Image
+                      src={viewingCaang.proofFollowMrc}
+                      alt="IG MRC"
+                      fill
+                      className="object-contain"
+                      unoptimized
+                    />
+                  </div>
+                ) : (
+                  <p className="text-xs text-muted-foreground italic mt-2">
+                    Tidak ada
+                  </p>
+                )}
+              </div>
+              {viewingCaang.proofFollowMrc && (
+                <a
+                  href={viewingCaang.proofFollowMrc}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-2 block text-center text-[11px] font-semibold text-primary hover:underline"
+                >
+                  Buka Penuh ↗
+                </a>
+              )}
+            </div>
+
+            {/* YouTube */}
+            <div className="bg-secondary/60 p-3 rounded-xl border border-border/70 flex flex-col justify-between">
+              <div>
+                <span className="text-[10px] text-muted-foreground uppercase tracking-wider block font-semibold">
+                  YouTube UKM
+                </span>
+                {viewingCaang.proofSubYt ? (
+                  <div className="relative h-28 w-full mt-2 rounded-lg border border-border overflow-hidden bg-background">
+                    <Image
+                      src={viewingCaang.proofSubYt}
+                      alt="YouTube"
+                      fill
+                      className="object-contain"
+                      unoptimized
+                    />
+                  </div>
+                ) : (
+                  <p className="text-xs text-muted-foreground italic mt-2">
+                    Tidak ada
+                  </p>
+                )}
+              </div>
+              {viewingCaang.proofSubYt && (
+                <a
+                  href={viewingCaang.proofSubYt}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-2 block text-center text-[11px] font-semibold text-primary hover:underline"
+                >
+                  Buka Penuh ↗
+                </a>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
+  ) : null;
 
   return (
     <div className="space-y-6 w-full max-w-7xl mx-auto px-2 sm:px-4 lg:px-6 py-4">
@@ -1456,403 +1856,74 @@ export function CaangClient({ initialCaang }: CaangClientProps) {
       </Dialog>
 
       {/* =======================================================
-          MODAL: VIEW CAANG DETAIL
+          MODAL / DRAWER: VIEW CAANG DETAIL
+          Desktop → modal lebar; Mobile → bottom drawer (swipe turun untuk tutup)
           ======================================================= */}
-      <Dialog
-        open={!!viewingCaang}
-        onOpenChange={(open) => !open && setViewingCaang(null)}
-      >
-        <DialogContent className="rounded-2xl max-w-2xl bg-card border border-border shadow-xl overflow-y-auto max-h-[90vh]">
-          {viewingCaang && (
-            <>
-              <DialogHeader className="border-b border-border pb-3">
-                <DialogTitle className="font-heading text-lg font-bold text-foreground">
-                  Detail Calon Anggota
-                </DialogTitle>
-                <DialogDescription className="text-xs text-muted-foreground">
-                  Profil Lengkap, Riwayat Pendaftaran, dan Berkas Persyaratan
-                </DialogDescription>
-              </DialogHeader>
+      {isMobile ? (
+        <Drawer
+          open={!!viewingCaang}
+          onOpenChange={(open) => !open && setViewingCaang(null)}
+        >
+          <DrawerContent className="max-h-[92dvh] pb-[env(safe-area-inset-bottom)]">
+            {viewingCaang && (
+              <>
+                <DrawerHeader className="border-b border-border pb-3 text-left">
+                  <DrawerTitle className="font-heading text-lg font-bold text-foreground">
+                    Detail Calon Anggota
+                  </DrawerTitle>
+                  <DrawerDescription className="text-xs text-muted-foreground">
+                    Profil Lengkap, Riwayat Pendaftaran, dan Berkas Persyaratan
+                  </DrawerDescription>
+                </DrawerHeader>
 
-              {/* Detail Content Grid */}
-              <div className="space-y-5 py-4">
-                {/* Section 1: Utama & Foto */}
-                <div className="flex flex-col sm:flex-row gap-4 items-start pb-4 border-b border-border">
-                  <div className="relative h-28 w-24 shrink-0 rounded-xl border border-border bg-secondary overflow-hidden flex items-center justify-center">
-                    {isValidImageUrl(viewingCaang.photoUrl) ? (
-                      <Image
-                        src={viewingCaang.photoUrl}
-                        alt={viewingCaang.fullName}
-                        width={96}
-                        height={112}
-                        className="object-cover h-full w-full"
-                        unoptimized
-                      />
-                    ) : (
-                      <span className="font-heading text-2xl font-bold text-muted-foreground uppercase">
-                        {viewingCaang.fullName.charAt(0)}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="space-y-1.5 flex-1 min-w-0">
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <h3 className="font-heading font-bold text-lg text-foreground tracking-tight leading-tight">
-                        {viewingCaang.fullName}
-                      </h3>
-                      {renderStatusDropdown(viewingCaang)}
-                    </div>
-                    <p className="text-xs font-mono font-semibold text-primary">
-                      NIM: {viewingCaang.nim || "NIM TIDAK ADA"}
-                    </p>
-                    <p className="text-xs text-text-secondary">
-                      Panggilan: {viewingCaang.nickname || "-"} • Gender:{" "}
-                      {viewingCaang.gender === "L"
-                        ? "Laki-laki"
-                        : viewingCaang.gender === "P"
-                          ? "Perempuan"
-                          : "-"}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      Tempat, Tgl Lahir: {viewingCaang.pob || "-"},{" "}
-                      {viewingCaang.dob || "-"}
-                    </p>
-
-                    {/* Revision Note preview if any */}
-                    {viewingCaang.status === "revision" &&
-                      viewingCaang.revisionNotes && (
-                        <div className="mt-2 p-2.5 rounded-lg bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 text-xs text-sky-800 dark:text-sky-300">
-                          <span className="font-semibold block mb-0.5">
-                            Catatan Revisi:
-                          </span>
-                          <p className="whitespace-pre-wrap">
-                            {viewingCaang.revisionNotes}
-                          </p>
-                        </div>
-                      )}
-                  </div>
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4">
+                  {caangDetailBody}
                 </div>
 
-                {/* Section 2: Informasi Akademik */}
-                <div className="space-y-2">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                    Informasi Akademik
-                  </h4>
-                  <div className="grid grid-cols-2 gap-3 bg-secondary/60 p-3.5 rounded-xl border border-border/70 text-xs">
-                    <div>
-                      <span className="text-[10px] text-muted-foreground uppercase tracking-wider block font-semibold">
-                        Program Studi
-                      </span>
-                      <span className="text-xs font-medium text-foreground">
-                        {viewingCaang.studyProgramName || "Belum Memilih"}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-[10px] text-muted-foreground uppercase tracking-wider block font-semibold">
-                        Jurusan
-                      </span>
-                      <span className="text-xs font-medium text-foreground">
-                        {viewingCaang.majorName || "Belum Memilih"}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-[10px] text-muted-foreground uppercase tracking-wider block font-semibold">
-                        Sekolah Asal
-                      </span>
-                      <span className="text-xs text-foreground">
-                        {viewingCaang.highSchool || "-"}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-[10px] text-muted-foreground uppercase tracking-wider block font-semibold">
-                        Kelas Saat Ini
-                      </span>
-                      <span className="text-xs text-foreground">
-                        {viewingCaang.currentClass || "-"}
-                      </span>
-                    </div>
-                  </div>
-                </div>
+                <DrawerFooter className="border-t border-border pt-3">
+                  <Button
+                    onClick={() => setViewingCaang(null)}
+                    className="rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-semibold px-5 h-10"
+                  >
+                    Tutup
+                  </Button>
+                </DrawerFooter>
+              </>
+            )}
+          </DrawerContent>
+        </Drawer>
+      ) : (
+        <Dialog
+          open={!!viewingCaang}
+          onOpenChange={(open) => !open && setViewingCaang(null)}
+        >
+          <DialogContent className="md:max-w-5xl bg-card shadow-xl overflow-y-auto max-h-[90vh]">
+            {viewingCaang && (
+              <>
+                <DialogHeader className="border-b border-border pb-3">
+                  <DialogTitle className="font-heading text-lg font-bold text-foreground">
+                    Detail Calon Anggota
+                  </DialogTitle>
+                  <DialogDescription className="text-xs text-muted-foreground">
+                    Profil Lengkap, Riwayat Pendaftaran, dan Berkas Persyaratan
+                  </DialogDescription>
+                </DialogHeader>
 
-                {/* Section 3: Kontak & Alamat */}
-                <div className="space-y-2">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                    Kontak & Alamat
-                  </h4>
-                  <div className="grid grid-cols-2 gap-3 bg-secondary/60 p-3.5 rounded-xl border border-border/70 text-xs">
-                    <div>
-                      <span className="text-[10px] text-muted-foreground uppercase tracking-wider block font-semibold">
-                        Email
-                      </span>
-                      <span className="text-xs text-foreground break-all font-mono">
-                        {viewingCaang.email}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-[10px] text-muted-foreground uppercase tracking-wider block font-semibold">
-                        No. Telepon / WhatsApp
-                      </span>
-                      <span className="text-xs text-foreground font-mono">
-                        {viewingCaang.phoneNumber || "-"}
-                      </span>
-                    </div>
-                    <div className="col-span-2">
-                      <span className="text-[10px] text-muted-foreground uppercase tracking-wider block font-semibold">
-                        Alamat Asal
-                      </span>
-                      <span className="text-xs text-foreground">
-                        {viewingCaang.originAddress || "-"}
-                      </span>
-                    </div>
-                    <div className="col-span-2">
-                      <span className="text-[10px] text-muted-foreground uppercase tracking-wider block font-semibold">
-                        Alamat Domisili
-                      </span>
-                      <span className="text-xs text-foreground">
-                        {viewingCaang.domicileAddress || "-"}
-                      </span>
-                    </div>
-                  </div>
-                </div>
+                {caangDetailBody}
 
-                {/* Section 4: Narasi Pendaftaran */}
-                <div className="space-y-2">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                    Naratif & Pengalaman
-                  </h4>
-                  <div className="space-y-2.5">
-                    <div className="bg-secondary/60 p-3.5 rounded-xl border border-border/70">
-                      <span className="text-[10px] text-muted-foreground uppercase tracking-wider block font-semibold">
-                        Motivasi Bergabung
-                      </span>
-                      <p className="text-xs text-text-secondary mt-1 whitespace-pre-wrap leading-relaxed">
-                        {viewingCaang.motivation || "Tidak diisi"}
-                      </p>
-                    </div>
-                    <div className="bg-secondary/60 p-3.5 rounded-xl border border-border/70">
-                      <span className="text-[10px] text-muted-foreground uppercase tracking-wider block font-semibold">
-                        Pengalaman Organisasi
-                      </span>
-                      <p className="text-xs text-text-secondary mt-1 whitespace-pre-wrap leading-relaxed">
-                        {viewingCaang.orgExperience || "Tidak ada"}
-                      </p>
-                    </div>
-                    <div className="bg-secondary/60 p-3.5 rounded-xl border border-border/70">
-                      <span className="text-[10px] text-muted-foreground uppercase tracking-wider block font-semibold">
-                        Prestasi / Penghargaan
-                      </span>
-                      <p className="text-xs text-text-secondary mt-1 whitespace-pre-wrap leading-relaxed">
-                        {viewingCaang.achievements || "Tidak ada"}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Section 5: Bukti Administrasi & Pembayaran */}
-                <div className="space-y-2.5 border-t border-border pt-4">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                    Berkas Persyaratan & Bukti Pembayaran
-                  </h4>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    {/* KTM */}
-                    <div className="bg-secondary/60 p-3.5 rounded-xl border border-border/70 flex flex-col justify-between">
-                      <div>
-                        <span className="text-[10px] text-muted-foreground uppercase tracking-wider block font-semibold">
-                          Bukti KTM / Mahasiswa
-                        </span>
-                        {viewingCaang.ktmUrl ? (
-                          <div className="relative h-32 w-full mt-2 rounded-lg border border-border overflow-hidden bg-background">
-                            <Image
-                              src={viewingCaang.ktmUrl}
-                              alt="KTM"
-                              fill
-                              className="object-contain"
-                              unoptimized
-                            />
-                          </div>
-                        ) : (
-                          <p className="text-xs text-muted-foreground italic mt-2">
-                            Tidak diunggah
-                          </p>
-                        )}
-                      </div>
-                      {viewingCaang.ktmUrl && (
-                        <a
-                          href={viewingCaang.ktmUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="mt-3 block text-center text-xs font-semibold text-primary hover:underline"
-                        >
-                          Buka Gambar Penuh ↗
-                        </a>
-                      )}
-                    </div>
-
-                    {/* Bukti Bayar */}
-                    <div className="bg-secondary/60 p-3.5 rounded-xl border border-border/70 flex flex-col justify-between">
-                      <div>
-                        <span className="text-[10px] text-muted-foreground uppercase tracking-wider block font-semibold">
-                          Bukti Pembayaran
-                        </span>
-                        <p className="text-[11px] text-muted-foreground mt-0.5">
-                          Metode:{" "}
-                          <strong className="text-foreground">
-                            {viewingCaang.paymentMethod || "Manual"}
-                          </strong>
-                        </p>
-                        {viewingCaang.paymentProofUrl ? (
-                          <div className="relative h-32 w-full mt-2 rounded-lg border border-border overflow-hidden bg-background">
-                            <Image
-                              src={viewingCaang.paymentProofUrl}
-                              alt="Bukti Bayar"
-                              fill
-                              className="object-contain"
-                              unoptimized
-                            />
-                          </div>
-                        ) : (
-                          <p className="text-xs text-muted-foreground italic mt-2">
-                            Tidak diunggah
-                          </p>
-                        )}
-                      </div>
-                      {viewingCaang.paymentProofUrl && (
-                        <a
-                          href={viewingCaang.paymentProofUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="mt-3 block text-center text-xs font-semibold text-primary hover:underline"
-                        >
-                          Buka Gambar Penuh ↗
-                        </a>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Section 6: Bukti Media Sosial */}
-                <div className="space-y-2.5 border-t border-border pt-4">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                    Bukti Follow & Subscribe Media Sosial
-                  </h4>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    {/* IG Robotik */}
-                    <div className="bg-secondary/60 p-3 rounded-xl border border-border/70 flex flex-col justify-between">
-                      <div>
-                        <span className="text-[10px] text-muted-foreground uppercase tracking-wider block font-semibold">
-                          IG Robotik PNP
-                        </span>
-                        {viewingCaang.proofFollowRobotik ? (
-                          <div className="relative h-28 w-full mt-2 rounded-lg border border-border overflow-hidden bg-background">
-                            <Image
-                              src={viewingCaang.proofFollowRobotik}
-                              alt="IG Robotik"
-                              fill
-                              className="object-contain"
-                              unoptimized
-                            />
-                          </div>
-                        ) : (
-                          <p className="text-xs text-muted-foreground italic mt-2">
-                            Tidak ada
-                          </p>
-                        )}
-                      </div>
-                      {viewingCaang.proofFollowRobotik && (
-                        <a
-                          href={viewingCaang.proofFollowRobotik}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="mt-2 block text-center text-[11px] font-semibold text-primary hover:underline"
-                        >
-                          Buka Penuh ↗
-                        </a>
-                      )}
-                    </div>
-
-                    {/* IG MRC */}
-                    <div className="bg-secondary/60 p-3 rounded-xl border border-border/70 flex flex-col justify-between">
-                      <div>
-                        <span className="text-[10px] text-muted-foreground uppercase tracking-wider block font-semibold">
-                          IG Minangkabau RC
-                        </span>
-                        {viewingCaang.proofFollowMrc ? (
-                          <div className="relative h-28 w-full mt-2 rounded-lg border border-border overflow-hidden bg-background">
-                            <Image
-                              src={viewingCaang.proofFollowMrc}
-                              alt="IG MRC"
-                              fill
-                              className="object-contain"
-                              unoptimized
-                            />
-                          </div>
-                        ) : (
-                          <p className="text-xs text-muted-foreground italic mt-2">
-                            Tidak ada
-                          </p>
-                        )}
-                      </div>
-                      {viewingCaang.proofFollowMrc && (
-                        <a
-                          href={viewingCaang.proofFollowMrc}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="mt-2 block text-center text-[11px] font-semibold text-primary hover:underline"
-                        >
-                          Buka Penuh ↗
-                        </a>
-                      )}
-                    </div>
-
-                    {/* YouTube */}
-                    <div className="bg-secondary/60 p-3 rounded-xl border border-border/70 flex flex-col justify-between">
-                      <div>
-                        <span className="text-[10px] text-muted-foreground uppercase tracking-wider block font-semibold">
-                          YouTube UKM
-                        </span>
-                        {viewingCaang.proofSubYt ? (
-                          <div className="relative h-28 w-full mt-2 rounded-lg border border-border overflow-hidden bg-background">
-                            <Image
-                              src={viewingCaang.proofSubYt}
-                              alt="YouTube"
-                              fill
-                              className="object-contain"
-                              unoptimized
-                            />
-                          </div>
-                        ) : (
-                          <p className="text-xs text-muted-foreground italic mt-2">
-                            Tidak ada
-                          </p>
-                        )}
-                      </div>
-                      {viewingCaang.proofSubYt && (
-                        <a
-                          href={viewingCaang.proofSubYt}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="mt-2 block text-center text-[11px] font-semibold text-primary hover:underline"
-                        >
-                          Buka Penuh ↗
-                        </a>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <DialogFooter className="border-t border-border pt-3">
-                <Button
-                  onClick={() => setViewingCaang(null)}
-                  className="rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-semibold px-5 h-10"
-                >
-                  Tutup
-                </Button>
-              </DialogFooter>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
+                <DialogFooter className="border-t border-border pt-3">
+                  <Button
+                    onClick={() => setViewingCaang(null)}
+                    className="rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-semibold px-5 h-10"
+                  >
+                    Tutup
+                  </Button>
+                </DialogFooter>
+              </>
+            )}
+          </DialogContent>
+        </Dialog>
+      )}
 
       {/* =======================================================
           MODAL: EDIT CAANG
