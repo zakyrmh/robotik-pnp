@@ -1053,6 +1053,326 @@ export function CaangClient({ initialCaang }: CaangClientProps) {
     </>
   ) : null;
 
+  // Field form edit Caang dipakai bersama oleh modal desktop dan bottom drawer mobile.
+  const caangEditFields = (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-4 text-xs">
+      {/* Full Name */}
+      <div className="space-y-1.5">
+        <Label
+          htmlFor="edit-name"
+          className="text-xs font-semibold text-foreground"
+        >
+          Nama Lengkap *
+        </Label>
+        <Input
+          id="edit-name"
+          value={editForm.fullName}
+          onChange={(e) =>
+            setEditForm((prev) => ({
+              ...prev,
+              fullName: e.target.value,
+            }))
+          }
+          className="rounded-lg border-border text-sm h-10"
+        />
+      </div>
+
+      {/* Nickname */}
+      <div className="space-y-1.5">
+        <Label
+          htmlFor="edit-nickname"
+          className="text-xs font-semibold text-foreground"
+        >
+          Nama Panggilan *
+        </Label>
+        <Input
+          id="edit-nickname"
+          value={editForm.nickname}
+          onChange={(e) =>
+            setEditForm((prev) => ({
+              ...prev,
+              nickname: e.target.value,
+            }))
+          }
+          className="rounded-lg border-border text-sm h-10"
+        />
+      </div>
+
+      {/* Gender */}
+      <div className="space-y-1.5">
+        <Label
+          htmlFor="edit-gender"
+          className="text-xs font-semibold text-foreground"
+        >
+          Jenis Kelamin *
+        </Label>
+        <select
+          id="edit-gender"
+          value={editForm.gender}
+          onChange={(e) =>
+            setEditForm((prev) => ({
+              ...prev,
+              gender: e.target.value,
+            }))
+          }
+          className="h-10 w-full bg-background px-3.5 rounded-lg border border-border text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/20 cursor-pointer"
+        >
+          <option value="" disabled>
+            Pilih Jenis Kelamin
+          </option>
+          <option value="L">Laki-laki (L)</option>
+          <option value="P">Perempuan (P)</option>
+        </select>
+      </div>
+
+      {/* Phone */}
+      <div className="space-y-1.5">
+        <Label
+          htmlFor="edit-phone"
+          className="text-xs font-semibold text-foreground"
+        >
+          No. Telepon / WhatsApp *
+        </Label>
+        <Input
+          id="edit-phone"
+          value={editForm.phoneNumber}
+          onChange={(e) =>
+            setEditForm((prev) => ({
+              ...prev,
+              phoneNumber: e.target.value,
+            }))
+          }
+          className="rounded-lg border-border text-sm h-10 font-mono"
+        />
+      </div>
+
+      {/* Tempat Lahir */}
+      <div className="space-y-1.5">
+        <Label
+          htmlFor="edit-pob"
+          className="text-xs font-semibold text-foreground"
+        >
+          Tempat Lahir *
+        </Label>
+        <Input
+          id="edit-pob"
+          value={editForm.pob}
+          onChange={(e) =>
+            setEditForm((prev) => ({ ...prev, pob: e.target.value }))
+          }
+          className="rounded-lg border-border text-sm h-10"
+        />
+      </div>
+
+      {/* Tanggal Lahir */}
+      <div className="space-y-1.5">
+        <Label
+          htmlFor="edit-dob"
+          className="text-xs font-semibold text-foreground"
+        >
+          Tanggal Lahir *
+        </Label>
+        <Input
+          id="edit-dob"
+          type="date"
+          value={editForm.dob}
+          onChange={(e) =>
+            setEditForm((prev) => ({ ...prev, dob: e.target.value }))
+          }
+          className="rounded-lg border-border text-sm h-10 font-mono"
+        />
+      </div>
+
+      {/* Sekolah Asal */}
+      <div className="space-y-1.5">
+        <Label
+          htmlFor="edit-highschool"
+          className="text-xs font-semibold text-foreground"
+        >
+          Sekolah Asal
+        </Label>
+        <Input
+          id="edit-highschool"
+          value={editForm.highSchool}
+          onChange={(e) =>
+            setEditForm((prev) => ({
+              ...prev,
+              highSchool: e.target.value,
+            }))
+          }
+          className="rounded-lg border-border text-sm h-10"
+        />
+      </div>
+
+      {/* Kelas Sekarang */}
+      <div className="space-y-1.5">
+        <Label
+          htmlFor="edit-class"
+          className="text-xs font-semibold text-foreground"
+        >
+          Kelas Sekarang
+        </Label>
+        <Input
+          id="edit-class"
+          value={editForm.currentClass}
+          onChange={(e) =>
+            setEditForm((prev) => ({
+              ...prev,
+              currentClass: e.target.value,
+            }))
+          }
+          className="rounded-lg border-border text-sm h-10"
+        />
+      </div>
+
+      {/* entry_year */}
+      <div className="space-y-1.5">
+        <Label
+          htmlFor="edit-entryyear"
+          className="text-xs font-semibold text-foreground"
+        >
+          Tahun Masuk (Angkatan) *
+        </Label>
+        <Input
+          id="edit-entryyear"
+          type="number"
+          value={editForm.entryYear || ""}
+          onChange={(e) =>
+            setEditForm((prev) => ({
+              ...prev,
+              entryYear: e.target.value ? parseInt(e.target.value) : 0,
+            }))
+          }
+          className="rounded-lg border-border text-sm h-10 font-mono"
+        />
+      </div>
+
+      {/* Status */}
+      <div className="space-y-1.5">
+        <Label
+          htmlFor="edit-status"
+          className="text-xs font-semibold text-foreground"
+        >
+          Status Pendaftaran *
+        </Label>
+        <select
+          id="edit-status"
+          value={editForm.status}
+          onChange={(e) =>
+            setEditForm((prev) => ({
+              ...prev,
+              status: e.target.value,
+            }))
+          }
+          className="h-10 w-full bg-background px-3.5 rounded-lg border border-border text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/20 cursor-pointer"
+        >
+          <option value="verified">VERIFIED (DITERIMA)</option>
+          <option value="revision">REVISION (PERLU REVISI)</option>
+          <option value="pending">PENDING</option>
+          <option value="process">PROCESS</option>
+          <option value="rejected">REJECTED (DITOLAK)</option>
+        </select>
+      </div>
+
+      {/* Revision notes if status is revision */}
+      {editForm.status === "revision" && (
+        <div className="space-y-1.5 sm:col-span-2">
+          <Label
+            htmlFor="edit-revision-notes"
+            className="text-xs font-semibold text-sky-700 dark:text-sky-300"
+          >
+            Catatan Revisi *
+          </Label>
+          <textarea
+            id="edit-revision-notes"
+            value={editForm.revisionNotes}
+            onChange={(e) =>
+              setEditForm((prev) => ({
+                ...prev,
+                revisionNotes: e.target.value,
+              }))
+            }
+            rows={3}
+            placeholder="Tuliskan alasan atau bagian yang perlu direvisi..."
+            className="w-full bg-background p-3 rounded-xl border border-sky-300 dark:border-sky-800 text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-sky-400"
+          />
+        </div>
+      )}
+
+      {/* Alamat Asal */}
+      <div className="space-y-1.5 sm:col-span-2">
+        <Label
+          htmlFor="edit-origin"
+          className="text-xs font-semibold text-foreground"
+        >
+          Alamat Asal *
+        </Label>
+        <textarea
+          id="edit-origin"
+          value={editForm.originAddress}
+          onChange={(e) =>
+            setEditForm((prev) => ({
+              ...prev,
+              originAddress: e.target.value,
+            }))
+          }
+          rows={2}
+          className="w-full bg-background p-3 rounded-xl border border-border text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/20"
+        />
+      </div>
+
+      {/* Alamat Domisili */}
+      <div className="space-y-1.5 sm:col-span-2">
+        <Label
+          htmlFor="edit-domicile"
+          className="text-xs font-semibold text-foreground"
+        >
+          Alamat Domisili *
+        </Label>
+        <textarea
+          id="edit-domicile"
+          value={editForm.domicileAddress}
+          onChange={(e) =>
+            setEditForm((prev) => ({
+              ...prev,
+              domicileAddress: e.target.value,
+            }))
+          }
+          rows={2}
+          className="w-full bg-background p-3 rounded-xl border border-border text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/20"
+        />
+      </div>
+    </div>
+  );
+
+  // Isi konfirmasi hapus Caang dipakai bersama oleh modal desktop dan bottom drawer mobile.
+  const caangDeleteFields = (
+    <div className="py-4 space-y-3.5 text-xs">
+      <p className="text-text-secondary leading-relaxed">
+        Apakah Anda yakin ingin menonaktifkan data calon anggota ini? Tindakan
+        ini akan menyembunyikan pendaftar dari daftar aktif.
+      </p>
+
+      <div className="space-y-1.5">
+        <Label
+          htmlFor="delete-reason"
+          className="text-xs font-semibold text-foreground"
+        >
+          Alasan Penghapusan *
+        </Label>
+        <textarea
+          id="delete-reason"
+          placeholder="Contoh: Mengundurkan diri, duplikasi berkas, dll..."
+          value={deleteReasonText}
+          onChange={(e) => setDeleteReasonText(e.target.value)}
+          rows={3}
+          className="w-full bg-background p-3 rounded-xl border border-border text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-destructive/20 placeholder:text-muted-foreground placeholder:text-xs"
+          required
+        />
+      </div>
+    </div>
+  );
+
   return (
     <div className="space-y-6 w-full max-w-7xl mx-auto px-2 sm:px-4 lg:px-6 py-4">
       {/* Header Banner */}
@@ -1926,399 +2246,180 @@ export function CaangClient({ initialCaang }: CaangClientProps) {
       )}
 
       {/* =======================================================
-          MODAL: EDIT CAANG
+          MODAL / DRAWER: EDIT CAANG
+          Desktop → modal; Mobile → bottom drawer (swipe turun untuk tutup)
           ======================================================= */}
-      <Dialog
-        open={!!editingCaang}
-        onOpenChange={(open) => !open && setEditingCaang(null)}
-      >
-        <DialogContent className="rounded-2xl max-w-2xl bg-card border border-border shadow-xl overflow-y-auto max-h-[90vh]">
-          {editingCaang && (
-            <form onSubmit={handleEditSubmit}>
-              <DialogHeader className="border-b border-border pb-3">
-                <DialogTitle className="font-heading text-lg font-bold text-foreground">
-                  Edit Data Calon Anggota
-                </DialogTitle>
-                <DialogDescription className="text-xs text-muted-foreground">
-                  Perbarui informasi biodata dasar dan status pendaftaran calon
-                  anggota.
-                </DialogDescription>
-              </DialogHeader>
+      {isMobile ? (
+        <Drawer
+          open={!!editingCaang}
+          onOpenChange={(open) => !open && setEditingCaang(null)}
+        >
+          <DrawerContent className="max-h-[92dvh] pb-[env(safe-area-inset-bottom)]">
+            {editingCaang && (
+              <form
+                onSubmit={handleEditSubmit}
+                className="flex min-h-0 flex-1 flex-col"
+              >
+                <DrawerHeader className="border-b border-border pb-3 text-left">
+                  <DrawerTitle className="font-heading text-lg font-bold text-foreground">
+                    Edit Data Calon Anggota
+                  </DrawerTitle>
+                  <DrawerDescription className="text-xs text-muted-foreground">
+                    Perbarui informasi biodata dasar dan status pendaftaran
+                    calon anggota.
+                  </DrawerDescription>
+                </DrawerHeader>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-4 text-xs">
-                {/* Full Name */}
-                <div className="space-y-1.5">
-                  <Label
-                    htmlFor="edit-name"
-                    className="text-xs font-semibold text-foreground"
-                  >
-                    Nama Lengkap *
-                  </Label>
-                  <Input
-                    id="edit-name"
-                    value={editForm.fullName}
-                    onChange={(e) =>
-                      setEditForm((prev) => ({
-                        ...prev,
-                        fullName: e.target.value,
-                      }))
-                    }
-                    className="rounded-lg border-border text-sm h-10"
-                  />
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4">
+                  {caangEditFields}
                 </div>
 
-                {/* Nickname */}
-                <div className="space-y-1.5">
-                  <Label
-                    htmlFor="edit-nickname"
-                    className="text-xs font-semibold text-foreground"
+                <DrawerFooter className="border-t border-border pt-3 gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setEditingCaang(null)}
+                    className="rounded-lg text-xs h-10 px-4"
                   >
-                    Nama Panggilan *
-                  </Label>
-                  <Input
-                    id="edit-nickname"
-                    value={editForm.nickname}
-                    onChange={(e) =>
-                      setEditForm((prev) => ({
-                        ...prev,
-                        nickname: e.target.value,
-                      }))
-                    }
-                    className="rounded-lg border-border text-sm h-10"
-                  />
-                </div>
+                    Batal
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={isSubmittingEdit}
+                    className="rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-semibold h-10 px-5"
+                  >
+                    {isSubmittingEdit ? "Menyimpan..." : "Simpan Perubahan"}
+                  </Button>
+                </DrawerFooter>
+              </form>
+            )}
+          </DrawerContent>
+        </Drawer>
+      ) : (
+        <Dialog
+          open={!!editingCaang}
+          onOpenChange={(open) => !open && setEditingCaang(null)}
+        >
+          <DialogContent className="rounded-2xl max-w-2xl bg-card border border-border shadow-xl overflow-y-auto max-h-[90vh]">
+            {editingCaang && (
+              <form onSubmit={handleEditSubmit}>
+                <DialogHeader className="border-b border-border pb-3">
+                  <DialogTitle className="font-heading text-lg font-bold text-foreground">
+                    Edit Data Calon Anggota
+                  </DialogTitle>
+                  <DialogDescription className="text-xs text-muted-foreground">
+                    Perbarui informasi biodata dasar dan status pendaftaran
+                    calon anggota.
+                  </DialogDescription>
+                </DialogHeader>
 
-                {/* Gender */}
-                <div className="space-y-1.5">
-                  <Label
-                    htmlFor="edit-gender"
-                    className="text-xs font-semibold text-foreground"
-                  >
-                    Jenis Kelamin *
-                  </Label>
-                  <select
-                    id="edit-gender"
-                    value={editForm.gender}
-                    onChange={(e) =>
-                      setEditForm((prev) => ({
-                        ...prev,
-                        gender: e.target.value,
-                      }))
-                    }
-                    className="h-10 w-full bg-background px-3.5 rounded-lg border border-border text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/20 cursor-pointer"
-                  >
-                    <option value="" disabled>
-                      Pilih Jenis Kelamin
-                    </option>
-                    <option value="L">Laki-laki (L)</option>
-                    <option value="P">Perempuan (P)</option>
-                  </select>
-                </div>
+                {caangEditFields}
 
-                {/* Phone */}
-                <div className="space-y-1.5">
-                  <Label
-                    htmlFor="edit-phone"
-                    className="text-xs font-semibold text-foreground"
+                <DialogFooter className="border-t border-border pt-3 gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setEditingCaang(null)}
+                    className="rounded-lg text-xs h-10 px-4"
                   >
-                    No. Telepon / WhatsApp *
-                  </Label>
-                  <Input
-                    id="edit-phone"
-                    value={editForm.phoneNumber}
-                    onChange={(e) =>
-                      setEditForm((prev) => ({
-                        ...prev,
-                        phoneNumber: e.target.value,
-                      }))
-                    }
-                    className="rounded-lg border-border text-sm h-10 font-mono"
-                  />
-                </div>
+                    Batal
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={isSubmittingEdit}
+                    className="rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-semibold h-10 px-5"
+                  >
+                    {isSubmittingEdit ? "Menyimpan..." : "Simpan Perubahan"}
+                  </Button>
+                </DialogFooter>
+              </form>
+            )}
+          </DialogContent>
+        </Dialog>
+      )}
 
-                {/* Tempat Lahir */}
-                <div className="space-y-1.5">
-                  <Label
-                    htmlFor="edit-pob"
-                    className="text-xs font-semibold text-foreground"
-                  >
-                    Tempat Lahir *
-                  </Label>
-                  <Input
-                    id="edit-pob"
-                    value={editForm.pob}
-                    onChange={(e) =>
-                      setEditForm((prev) => ({ ...prev, pob: e.target.value }))
-                    }
-                    className="rounded-lg border-border text-sm h-10"
-                  />
-                </div>
+      {/* =======================================================
+          MODAL / DRAWER: DELETE CONFIRMATION (SOFT DELETE)
+          Desktop → modal; Mobile → bottom drawer (swipe turun untuk tutup)
+          ======================================================= */}
+      {isMobile ? (
+        <Drawer
+          open={!!deletingCaangId}
+          onOpenChange={(open) => !open && setDeletingCaangId(null)}
+        >
+          <DrawerContent className="pb-[env(safe-area-inset-bottom)]">
+            <form
+              onSubmit={handleDeleteConfirm}
+              className="flex min-h-0 flex-1 flex-col"
+            >
+              <DrawerHeader className="border-b border-border pb-3 text-left">
+                <DrawerTitle className="font-heading text-lg font-bold text-destructive flex items-center gap-2">
+                  <HugeiconsIcon icon={Delete01Icon} size={20} />
+                  Hapus Data Caang (Soft Delete)
+                </DrawerTitle>
+              </DrawerHeader>
 
-                {/* Tanggal Lahir */}
-                <div className="space-y-1.5">
-                  <Label
-                    htmlFor="edit-dob"
-                    className="text-xs font-semibold text-foreground"
-                  >
-                    Tanggal Lahir *
-                  </Label>
-                  <Input
-                    id="edit-dob"
-                    type="date"
-                    value={editForm.dob}
-                    onChange={(e) =>
-                      setEditForm((prev) => ({ ...prev, dob: e.target.value }))
-                    }
-                    className="rounded-lg border-border text-sm h-10 font-mono"
-                  />
-                </div>
-
-                {/* Sekolah Asal */}
-                <div className="space-y-1.5">
-                  <Label
-                    htmlFor="edit-highschool"
-                    className="text-xs font-semibold text-foreground"
-                  >
-                    Sekolah Asal
-                  </Label>
-                  <Input
-                    id="edit-highschool"
-                    value={editForm.highSchool}
-                    onChange={(e) =>
-                      setEditForm((prev) => ({
-                        ...prev,
-                        highSchool: e.target.value,
-                      }))
-                    }
-                    className="rounded-lg border-border text-sm h-10"
-                  />
-                </div>
-
-                {/* Kelas Sekarang */}
-                <div className="space-y-1.5">
-                  <Label
-                    htmlFor="edit-class"
-                    className="text-xs font-semibold text-foreground"
-                  >
-                    Kelas Sekarang
-                  </Label>
-                  <Input
-                    id="edit-class"
-                    value={editForm.currentClass}
-                    onChange={(e) =>
-                      setEditForm((prev) => ({
-                        ...prev,
-                        currentClass: e.target.value,
-                      }))
-                    }
-                    className="rounded-lg border-border text-sm h-10"
-                  />
-                </div>
-
-                {/* entry_year */}
-                <div className="space-y-1.5">
-                  <Label
-                    htmlFor="edit-entryyear"
-                    className="text-xs font-semibold text-foreground"
-                  >
-                    Tahun Masuk (Angkatan) *
-                  </Label>
-                  <Input
-                    id="edit-entryyear"
-                    type="number"
-                    value={editForm.entryYear || ""}
-                    onChange={(e) =>
-                      setEditForm((prev) => ({
-                        ...prev,
-                        entryYear: e.target.value
-                          ? parseInt(e.target.value)
-                          : 0,
-                      }))
-                    }
-                    className="rounded-lg border-border text-sm h-10 font-mono"
-                  />
-                </div>
-
-                {/* Status */}
-                <div className="space-y-1.5">
-                  <Label
-                    htmlFor="edit-status"
-                    className="text-xs font-semibold text-foreground"
-                  >
-                    Status Pendaftaran *
-                  </Label>
-                  <select
-                    id="edit-status"
-                    value={editForm.status}
-                    onChange={(e) =>
-                      setEditForm((prev) => ({
-                        ...prev,
-                        status: e.target.value,
-                      }))
-                    }
-                    className="h-10 w-full bg-background px-3.5 rounded-lg border border-border text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/20 cursor-pointer"
-                  >
-                    <option value="verified">VERIFIED (DITERIMA)</option>
-                    <option value="revision">REVISION (PERLU REVISI)</option>
-                    <option value="pending">PENDING</option>
-                    <option value="process">PROCESS</option>
-                    <option value="rejected">REJECTED (DITOLAK)</option>
-                  </select>
-                </div>
-
-                {/* Revision notes if status is revision */}
-                {editForm.status === "revision" && (
-                  <div className="space-y-1.5 sm:col-span-2">
-                    <Label
-                      htmlFor="edit-revision-notes"
-                      className="text-xs font-semibold text-sky-700 dark:text-sky-300"
-                    >
-                      Catatan Revisi *
-                    </Label>
-                    <textarea
-                      id="edit-revision-notes"
-                      value={editForm.revisionNotes}
-                      onChange={(e) =>
-                        setEditForm((prev) => ({
-                          ...prev,
-                          revisionNotes: e.target.value,
-                        }))
-                      }
-                      rows={3}
-                      placeholder="Tuliskan alasan atau bagian yang perlu direvisi..."
-                      className="w-full bg-background p-3 rounded-xl border border-sky-300 dark:border-sky-800 text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-sky-400"
-                    />
-                  </div>
-                )}
-
-                {/* Alamat Asal */}
-                <div className="space-y-1.5 sm:col-span-2">
-                  <Label
-                    htmlFor="edit-origin"
-                    className="text-xs font-semibold text-foreground"
-                  >
-                    Alamat Asal *
-                  </Label>
-                  <textarea
-                    id="edit-origin"
-                    value={editForm.originAddress}
-                    onChange={(e) =>
-                      setEditForm((prev) => ({
-                        ...prev,
-                        originAddress: e.target.value,
-                      }))
-                    }
-                    rows={2}
-                    className="w-full bg-background p-3 rounded-xl border border-border text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/20"
-                  />
-                </div>
-
-                {/* Alamat Domisili */}
-                <div className="space-y-1.5 sm:col-span-2">
-                  <Label
-                    htmlFor="edit-domicile"
-                    className="text-xs font-semibold text-foreground"
-                  >
-                    Alamat Domisili *
-                  </Label>
-                  <textarea
-                    id="edit-domicile"
-                    value={editForm.domicileAddress}
-                    onChange={(e) =>
-                      setEditForm((prev) => ({
-                        ...prev,
-                        domicileAddress: e.target.value,
-                      }))
-                    }
-                    rows={2}
-                    className="w-full bg-background p-3 rounded-xl border border-border text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/20"
-                  />
-                </div>
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4">
+                {caangDeleteFields}
               </div>
 
-              <DialogFooter className="border-t border-border pt-3 gap-2">
+              <DrawerFooter className="border-t border-border pt-3 gap-2">
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => setEditingCaang(null)}
+                  onClick={() => setDeletingCaangId(null)}
                   className="rounded-lg text-xs h-10 px-4"
                 >
                   Batal
                 </Button>
                 <Button
                   type="submit"
-                  disabled={isSubmittingEdit}
-                  className="rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-semibold h-10 px-5"
+                  disabled={!deleteReasonText.trim()}
+                  className="rounded-lg bg-destructive hover:bg-destructive/90 text-white text-xs font-semibold h-10 px-5 shadow-xs"
                 >
-                  {isSubmittingEdit ? "Menyimpan..." : "Simpan Perubahan"}
+                  Konfirmasi Hapus
+                </Button>
+              </DrawerFooter>
+            </form>
+          </DrawerContent>
+        </Drawer>
+      ) : (
+        <Dialog
+          open={!!deletingCaangId}
+          onOpenChange={(open) => !open && setDeletingCaangId(null)}
+        >
+          <DialogContent className="rounded-2xl max-w-md bg-card border border-border shadow-xl">
+            <form onSubmit={handleDeleteConfirm}>
+              <DialogHeader className="border-b border-border pb-3">
+                <DialogTitle className="font-heading text-lg font-bold text-destructive flex items-center gap-2">
+                  <HugeiconsIcon icon={Delete01Icon} size={20} />
+                  Hapus Data Caang (Soft Delete)
+                </DialogTitle>
+              </DialogHeader>
+
+              {caangDeleteFields}
+
+              <DialogFooter className="border-t border-border pt-3 gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setDeletingCaangId(null)}
+                  className="rounded-lg text-xs h-10 px-4"
+                >
+                  Batal
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={!deleteReasonText.trim()}
+                  className="rounded-lg bg-destructive hover:bg-destructive/90 text-white text-xs font-semibold h-10 px-5 shadow-xs"
+                >
+                  Konfirmasi Hapus
                 </Button>
               </DialogFooter>
             </form>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      {/* =======================================================
-          MODAL: DELETE CONFIRMATION (SOFT DELETE)
-          ======================================================= */}
-      <Dialog
-        open={!!deletingCaangId}
-        onOpenChange={(open) => !open && setDeletingCaangId(null)}
-      >
-        <DialogContent className="rounded-2xl max-w-md bg-card border border-border shadow-xl">
-          <form onSubmit={handleDeleteConfirm}>
-            <DialogHeader className="border-b border-border pb-3">
-              <DialogTitle className="font-heading text-lg font-bold text-destructive flex items-center gap-2">
-                <HugeiconsIcon icon={Delete01Icon} size={20} />
-                Hapus Data Caang (Soft Delete)
-              </DialogTitle>
-            </DialogHeader>
-
-            <div className="py-4 space-y-3.5 text-xs">
-              <p className="text-text-secondary leading-relaxed">
-                Apakah Anda yakin ingin menonaktifkan data calon anggota ini?
-                Tindakan ini akan menyembunyikan pendaftar dari daftar aktif.
-              </p>
-
-              <div className="space-y-1.5">
-                <Label
-                  htmlFor="delete-reason"
-                  className="text-xs font-semibold text-foreground"
-                >
-                  Alasan Penghapusan *
-                </Label>
-                <textarea
-                  id="delete-reason"
-                  placeholder="Contoh: Mengundurkan diri, duplikasi berkas, dll..."
-                  value={deleteReasonText}
-                  onChange={(e) => setDeleteReasonText(e.target.value)}
-                  rows={3}
-                  className="w-full bg-background p-3 rounded-xl border border-border text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-destructive/20 placeholder:text-muted-foreground placeholder:text-xs"
-                  required
-                />
-              </div>
-            </div>
-
-            <DialogFooter className="border-t border-border pt-3 gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setDeletingCaangId(null)}
-                className="rounded-lg text-xs h-10 px-4"
-              >
-                Batal
-              </Button>
-              <Button
-                type="submit"
-                disabled={!deleteReasonText.trim()}
-                className="rounded-lg bg-destructive hover:bg-destructive/90 text-white text-xs font-semibold h-10 px-5 shadow-xs"
-              >
-                Konfirmasi Hapus
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 }
