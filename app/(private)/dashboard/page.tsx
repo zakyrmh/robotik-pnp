@@ -233,40 +233,153 @@ export default async function DashboardPage() {
       upcomingActivities: upcomingActs || [],
     };
   } else if (profile.role === "admin-or") {
-    // 1. Caang count
-    const { count: totalCaangs } = await supabase
-      .from("profiles")
-      .select("*", { count: "exact", head: true })
-      .eq("role", "caang");
+    // --- Section A: Kapabilitas anggota ---
+    // 1. Personal piket assignment (admin-or also has member capabilities)
+    const { data: piketMembers } = await supabase
+      .from("piket_members")
+      .select("piket_schedules(week_number)")
+      .eq("profile_id", user.id);
+    const piketDays = ((piketMembers as unknown as RawPiketMember[]) || [])
+      .map((pm) =>
+        pm.piket_schedules?.week_number
+          ? `Minggu ${pm.piket_schedules.week_number}`
+          : null,
+      )
+      .filter(Boolean) as string[];
+    const currentWeekNumber = Math.ceil(new Date().getDate() / 7);
+    const isScheduledToday = (
+      (piketMembers as unknown as RawPiketMember[]) || []
+    ).some((pm) => pm.piket_schedules?.week_number === currentWeekNumber);
 
-    // 2. Anggota count
-    const { count: totalAnggota } = await supabase
-      .from("profiles")
-      .select("*", { count: "exact", head: true })
-      .eq("role", "anggota");
+    // 2. Personal attendance breakdown
+    const { data: adminAttendances } = await supabase
+      .from("attendances")
+      .select("status")
+      .eq("profile_id", user.id);
+    let hadirCount = 0;
+    let telatCount = 0;
+    let izinCount = 0;
+    let alfaCount = 0;
+    adminAttendances?.forEach((a) => {
+      if (a.status === "hadir") hadirCount++;
+      else if (a.status === "telat") telatCount++;
+      else if (a.status === "izin" || a.status === "sakit") izinCount++;
+      else if (a.status === "alfa") alfaCount++;
+    });
 
-    // 3. Groups count
-    const { count: totalGroups } = await supabase
-      .from("caang_groups")
-      .select("*", { count: "exact", head: true });
+    // 3. Upcoming Activities (limit 3)
+    const { data: upcomingActs } = await supabase
+      .from("activities")
+      .select("id, title, start_date, location")
+      .is("deleted_at", null)
+      .gte("end_date", nowIso)
+      .order("start_date", { ascending: true })
+      .limit(3);
 
-    // 4. Pending submissions
-    const { count: pendingSubmissions } = await supabase
+    // --- Section B: Manajemen Caang ---
+    // 1. Registration stats per status (process/pending/verified/rejected/revision)
+    const { data: regStats } = await supabase
+      .from("registrations")
+      .select("status")
+      .eq("deleted_at", null);
+    const processCount =
+      regStats?.filter((r) => r.status === "process").length || 0;
+    const pendingCount =
+      regStats?.filter((r) => r.status === "pending").length || 0;
+    const verifiedCount =
+      regStats?.filter((r) => r.status === "verified").length || 0;
+    const rejectedCount =
+      regStats?.filter((r) => r.status === "rejected").length || 0;
+    const revisionCount =
+      regStats?.filter((r) => r.status === "revision").length || 0;
+    const totalRegistrations = regStats?.length || 0;
+
+    // 2. Upcoming caang activities
+    const { data: upcomingCaangActivities } = await supabase
+      .from("activities")
+      .select("id, title, start_date, location")
+      .is("deleted_at", null)
+      .gte("end_date", nowIso)
+      .order("start_date", { ascending: true })
+      .limit(5);
+
+    // 3. Task progress (status + average grade)
+    const { data: taskSubmissions } = await supabase
       .from("task_submissions")
-      .select("*", { count: "exact", head: true })
-      .eq("status", "diperiksa");
+      .select("grade, status");
+    const totalSubmissions = taskSubmissions?.length || 0;
+    const gradedSubmissions =
+      taskSubmissions?.filter((s) => s.grade !== null) || [];
+    const averageGrade =
+      gradedSubmissions.length > 0
+        ? gradedSubmissions.reduce((sum, s) => sum + (s.grade || 0), 0) /
+          gradedSubmissions.length
+        : 0;
+    const submissionStatusCounts: Record<string, number> = {};
+    taskSubmissions?.forEach((s) => {
+      const status = s.status || "unknown";
+      submissionStatusCounts[status] =
+        (submissionStatusCounts[status] || 0) + 1;
+    });
 
-    // 5. Tasks count
-    const { count: totalTasks } = await supabase
-      .from("tasks")
-      .select("*", { count: "exact", head: true });
+    // 4. Distribusi kelompok caang
+    const { data: groupMembers } = await supabase
+      .from("group_members")
+      .select("caang_groups(name)");
+    const groupDistribution: Record<string, number> = {};
+    ((groupMembers as unknown as RawGroupMember[]) || []).forEach((gm) => {
+      const groupName = gm.caang_groups?.name || "Tanpa Kelompok";
+      groupDistribution[groupName] = (groupDistribution[groupName] || 0) + 1;
+    });
+    const { data: caangGroups } = await supabase
+      .from("caang_groups")
+      .select("id");
+    const groupCount = caangGroups?.length || 0;
+
+    // 5. Plotting magang per divisi
+    const { data: internships } = await supabase
+      .from("internships")
+      .select("divisions(name)");
+    const divisionDistribution: Record<string, number> = {};
+    ((internships as unknown as RawInternship[]) || []).forEach((i) => {
+      const divName = i.divisions?.name || "Tanpa Divisi";
+      divisionDistribution[divName] = (divisionDistribution[divName] || 0) + 1;
+    });
+
+    // 6. Ringkasan presensi
+    const attendanceSummary = {
+      hadirCount,
+      telatCount,
+      izinCount,
+      alfaCount,
+      totalAttendances: adminAttendances?.length || 0,
+    };
 
     dataPayload.adminOrStats = {
-      totalCaangs: totalCaangs || 0,
-      totalAnggota: totalAnggota || 0,
-      totalGroups: totalGroups || 0,
-      pendingSubmissions: pendingSubmissions || 0,
-      totalTasks: totalTasks || 0,
+      // Section A
+      piketDays,
+      isScheduledToday,
+      attendanceSummary,
+      upcomingActivities: upcomingActs || [],
+
+      // Section B
+      registrationStats: {
+        processCount,
+        pendingCount,
+        verifiedCount,
+        rejectedCount,
+        revisionCount,
+        totalRegistrations,
+      },
+      upcomingCaangActivities: upcomingCaangActivities || [],
+      taskProgress: {
+        totalSubmissions,
+        averageGrade: Math.round(averageGrade),
+        submissionStatusCounts,
+      },
+      groupDistribution,
+      divisionDistribution,
+      groupCount,
     };
   } else if (profile.role === "admin-kestari") {
     // 1. Total piket reports submitted across organization

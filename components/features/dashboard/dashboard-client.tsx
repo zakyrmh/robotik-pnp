@@ -105,11 +105,36 @@ export interface DashboardData {
     upcomingActivities: ActivitySummary[];
   };
   adminOrStats?: {
-    totalCaangs: number;
-    totalAnggota: number;
-    totalGroups: number;
-    pendingSubmissions: number;
-    totalTasks: number;
+    // Section A: Kapabilitas anggota
+    piketDays: string[];
+    isScheduledToday: boolean;
+    attendanceSummary: {
+      hadirCount: number;
+      telatCount: number;
+      izinCount: number;
+      alfaCount: number;
+      totalAttendances: number;
+    };
+    upcomingActivities: ActivitySummary[];
+
+    // Section B: Manajemen Caang
+    registrationStats: {
+      processCount: number;
+      pendingCount: number;
+      verifiedCount: number;
+      rejectedCount: number;
+      revisionCount: number;
+      totalRegistrations: number;
+    };
+    upcomingCaangActivities: ActivitySummary[];
+    taskProgress: {
+      totalSubmissions: number;
+      averageGrade: number;
+      submissionStatusCounts: Record<string, number>;
+    };
+    groupDistribution: Record<string, number>;
+    divisionDistribution: Record<string, number>;
+    groupCount: number;
   };
   adminKestariStats?: {
     totalPiketLogs: number;
@@ -706,50 +731,279 @@ export function DashboardClient({ data }: DashboardClientProps) {
       )}
 
       {/* ==================================================== */}
-      {/* 3. ADMIN OR DASHBOARD VIEW                           */}
+      {/* 3. ADMIN OR DASHBOARD VIEW (Section A & B) */}
       {/* ==================================================== */}
       {profile.role === "admin-or" && data.adminOrStats && (
-        <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-          <Card className="bg-card border border-border rounded-2xl shadow-xs p-4 flex justify-between items-center min-h-[44px]">
-            <div>
-              <span className="text-[10px] font-mono uppercase text-muted-foreground block">
-                TOTAL CALON ANGGOTA
-              </span>
-              <span className="font-display text-3xl font-bold text-foreground mt-1 block">
-                {data.adminOrStats.totalCaangs}
-              </span>
-            </div>
-            <div className="p-3 bg-primary-soft text-primary rounded-xl">
-              <HugeiconsIcon icon={UserGroupIcon} size={24} />
-            </div>
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {/* Section A: Kapabilitas Anggota */}
+          <Card className="bg-card border border-border rounded-2xl shadow-xs p-4">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-display font-semibold text-foreground flex items-center gap-2">
+                <HugeiconsIcon
+                  icon={UserGroupIcon}
+                  size={18}
+                  className="text-emerald-600 dark:text-emerald-400"
+                />
+                <span>Kapabilitas Anggota</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="grid grid-cols-2 gap-3 text-center">
+                <div>
+                  <p className="text-xs font-mono uppercase text-muted-foreground">
+                    Minggu Piket
+                  </p>
+                  <p className="font-display font-bold text-foreground">
+                    {data.adminOrStats.piketDays.length > 0
+                      ? data.adminOrStats.piketDays.length
+                      : 0}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs font-mono uppercase text-muted-foreground">
+                    Is scheduled today
+                  </p>
+                  <p className="font-display font-bold text-foreground">
+                    {data.adminOrStats.isScheduledToday ? "Ya" : "Tidak"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 text-center">
+                <div>
+                  <p className="text-xs font-mono uppercase text-muted-foreground">
+                    Hadir
+                  </p>
+                  <p className="font-display font-bold text-foreground">
+                    {data.adminOrStats.attendanceSummary.hadirCount}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs font-mono uppercase text-muted-foreground">
+                    Telat
+                  </p>
+                  <p className="font-display font-bold text-foreground">
+                    {data.adminOrStats.attendanceSummary.telatCount}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs font-mono uppercase text-muted-foreground">
+                    Izin/Sakit
+                  </p>
+                  <p className="font-display font-bold text-foreground">
+                    {data.adminOrStats.attendanceSummary.izinCount}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs font-mono uppercase text-muted-foreground">
+                    Alfa
+                  </p>
+                  <p className="font-display font-bold text-foreground">
+                    {data.adminOrStats.attendanceSummary.alfaCount}
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-3">
+                <p className="text-xs font-mono uppercase text-muted-foreground">
+                  Kehadiran (%)
+                </p>
+                <p className="font-display font-bold text-primary">
+                  {data.adminOrStats.attendanceSummary.totalAttendances > 0
+                    ? Math.round(
+                        (data.adminOrStats.attendanceSummary.hadirCount /
+                          data.adminOrStats.attendanceSummary
+                            .totalAttendances) *
+                          100,
+                      )
+                    : 0}
+                  %&nbsp;
+                </p>
+              </div>
+
+              {/* Upcoming Activities mini-list */}
+              <div className="mt-4">
+                <p className="text-xs font-mono uppercase text-muted-foreground">
+                  Agenda Mendatang
+                </p>
+                {data.adminOrStats.upcomingActivities.map((act) => (
+                  <Link
+                    key={act.id}
+                    href={`/kegiatan/${act.id}`}
+                    className="text-sm text-primary hover:text-accent transition-colors my-1"
+                  >
+                    {act.title}
+                  </Link>
+                ))}
+              </div>
+            </CardContent>
           </Card>
 
-          <Card className="bg-card border border-border rounded-2xl shadow-xs p-4 flex justify-between items-center min-h-[44px]">
-            <div>
-              <span className="text-[10px] font-mono uppercase text-muted-foreground block">
-                TOTAL ANGGOTA AKTIF
-              </span>
-              <span className="font-display text-3xl font-bold text-foreground mt-1 block">
-                {data.adminOrStats.totalAnggota}
-              </span>
-            </div>
-            <div className="p-3 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-xl">
-              <HugeiconsIcon icon={UserGroupIcon} size={24} />
-            </div>
-          </Card>
+          {/* Section B: Manajemen Caang */}
+          <Card className="bg-card border border-border rounded-2xl shadow-xs p-4">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-display font-semibold text-foreground flex items-center gap-2">
+                <HugeiconsIcon
+                  icon={Shield01Icon}
+                  size={18}
+                  className="text-accent-deep dark:text-accent"
+                />
+                <span>Manajemen Caang</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {/* Registration Stats Cards */}
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div>
+                  <p className="text-xs font-mono uppercase text-muted-foreground">
+                    Process
+                  </p>
+                  <p className="font-display font-bold text-primary">
+                    {data.adminOrStats.registrationStats.processCount}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs font-mono uppercase text-muted-foreground">
+                    Pending
+                  </p>
+                  <p className="font-display font-bold text-warning">
+                    {data.adminOrStats.registrationStats.pendingCount}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs font-mono uppercase text-muted-foreground">
+                    Verified
+                  </p>
+                  <p className="font-display font-bold text-success">
+                    {data.adminOrStats.registrationStats.verifiedCount}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs font-mono uppercase text-muted-foreground">
+                    Rejected
+                  </p>
+                  <p className="font-display font-bold text-destructive">
+                    {data.adminOrStats.registrationStats.rejectedCount}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs font-mono uppercase text-muted-foreground">
+                    Revision
+                  </p>
+                  <p className="font-display font-bold text-primary">
+                    {data.adminOrStats.registrationStats.revisionCount}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs font-mono uppercase text-muted-foreground">
+                    Total Pendaftar
+                  </p>
+                  <p className="font-display font-bold text-foreground">
+                    {data.adminOrStats.registrationStats.totalRegistrations}
+                  </p>
+                </div>
+              </div>
 
-          <Card className="bg-card border border-border rounded-2xl shadow-xs p-4 flex justify-between items-center min-h-[44px]">
-            <div>
-              <span className="text-[10px] font-mono uppercase text-muted-foreground block">
-                SUBMISSION PERLU DIPERIKSA
-              </span>
-              <span className="font-display text-3xl font-bold text-accent mt-1 block">
-                {data.adminOrStats.pendingSubmissions}
-              </span>
-            </div>
-            <div className="p-3 bg-accent-soft text-accent-deep rounded-xl">
-              <HugeiconsIcon icon={Task01Icon} size={24} />
-            </div>
+              {/* Upcoming Caang Activities */}
+              <div className="mt-3">
+                <p className="text-xs font-mono uppercase text-muted-foreground">
+                  Kegiatan Caang Mendatang
+                </p>
+                {data.adminOrStats.upcomingCaangActivities.map((act) => (
+                  <Link
+                    key={act.id}
+                    href={`/kegiatan/${act.id}`}
+                    className="text-sm text-primary hover:text-accent transition-colors my-1"
+                  >
+                    {act.title}
+                  </Link>
+                ))}
+              </div>
+
+              {/* Task Progress */}
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                <div>
+                  <p className="text-xs font-mono uppercase text-muted-foreground">
+                    Total Tugas
+                  </p>
+                  <p className="font-display font-bold text-foreground">
+                    {data.adminOrStats.taskProgress.totalSubmissions}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs font-mono uppercase text-muted-foreground">
+                    Rata-rata Grade
+                  </p>
+                  <p className="font-display font-bold text-primary">
+                    {data.adminOrStats.taskProgress.averageGrade}
+                  </p>
+                </div>
+              </div>
+
+              {/* Status Distribution */}
+              <div className="mt-3 space-y-2">
+                {Object.entries(
+                  data.adminOrStats.taskProgress.submissionStatusCounts,
+                ).map(([status, count], idx) => (
+                  <div key={idx} className="flex items-center justify-between">
+                    <span className="text-sm text-foreground">{status}</span>
+                    <span className="text-xs font-mono text-primary">
+                      {count}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              {/* Group Distribution */}
+              <div className="mt-3 space-y-2">
+                {Object.entries(data.adminOrStats.groupDistribution).map(
+                  ([group, count], idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-center justify-between"
+                    >
+                      <span className="text-sm text-foreground">{group}</span>
+                      <span className="text-xs font-mono text-primary">
+                        {count}
+                      </span>
+                    </div>
+                  ),
+                )}
+              </div>
+
+              {/* Division Distribution */}
+              <div className="mt-3 space-y-2">
+                {Object.entries(data.adminOrStats.divisionDistribution).map(
+                  ([division, count], idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-center justify-between"
+                    >
+                      <span className="text-sm text-foreground">
+                        {division}
+                      </span>
+                      <span className="text-xs font-mono text-primary">
+                        {count}
+                      </span>
+                    </div>
+                  ),
+                )}
+              </div>
+
+              {/* Group Count Summary */}
+              <div className="mt-3 flex justify-between items-center p-3 bg-primary-soft rounded-xl">
+                <span className="text-sm font-mono text-primary">
+                  Total Kelompok: {data.adminOrStats.groupCount}
+                </span>
+                <div className="p-2 bg-card rounded-xl">
+                  <HugeiconsIcon
+                    icon={UserGroupIcon}
+                    size={20}
+                    className="text-primary"
+                  />
+                </div>
+              </div>
+            </CardContent>
           </Card>
         </div>
       )}
