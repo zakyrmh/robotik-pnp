@@ -8,6 +8,7 @@ import {
   SuperAdminDashboardStats,
 } from "@/components/features/dashboard/dashboard-client";
 import { Skeleton } from "@/components/ui/skeleton";
+import { getPiketWeekInfo } from "@/lib/utils/piket-date";
 
 export const metadata: Metadata = {
   title: "Dashboard | UKM Robotik PNP",
@@ -183,7 +184,7 @@ export default async function DashboardPage() {
       )
       .filter(Boolean) as string[];
 
-    const currentWeekNumber = Math.ceil(new Date().getDate() / 7);
+    const { weekNumber: currentWeekNumber } = getPiketWeekInfo();
     const isScheduledToday = (
       (piketMembers as unknown as RawPiketMember[]) || []
     ).some((pm) => pm.piket_schedules?.week_number === currentWeekNumber);
@@ -246,7 +247,7 @@ export default async function DashboardPage() {
           : null,
       )
       .filter(Boolean) as string[];
-    const currentWeekNumber = Math.ceil(new Date().getDate() / 7);
+    const { weekNumber: currentWeekNumber } = getPiketWeekInfo();
     const isScheduledToday = (
       (piketMembers as unknown as RawPiketMember[]) || []
     ).some((pm) => pm.piket_schedules?.week_number === currentWeekNumber);
@@ -315,7 +316,12 @@ export default async function DashboardPage() {
         ? gradedSubmissions.reduce((sum, s) => sum + (s.grade || 0), 0) /
           gradedSubmissions.length
         : 0;
-    const submissionStatusCounts: Record<string, number> = {};
+    const submissionStatusCounts: Record<string, number> = {
+      belum_selesai: 0,
+      diperiksa: 0,
+      selesai: 0,
+      revisi: 0,
+    };
     taskSubmissions?.forEach((s) => {
       const status = s.status || "unknown";
       submissionStatusCounts[status] =
@@ -394,7 +400,7 @@ export default async function DashboardPage() {
       .eq("is_verified", false);
 
     // 3. Current week number & members scheduled today
-    const currentWeekNumber = Math.ceil(new Date().getDate() / 7);
+    const { weekNumber: currentWeekNumber } = getPiketWeekInfo();
     const { count: scheduledMembersCount } = await supabase
       .from("piket_members")
       .select("id, piket_schedules!inner(week_number)", {
@@ -521,7 +527,7 @@ export default async function DashboardPage() {
       )
       .filter(Boolean) as string[];
 
-    const currentWeekNumber = Math.ceil(new Date().getDate() / 7);
+    const { weekNumber: currentWeekNumber } = getPiketWeekInfo();
     const isScheduledToday = (
       (piketMembers as unknown as RawPiketMember[]) || []
     ).some((pm) => pm.piket_schedules?.week_number === currentWeekNumber);

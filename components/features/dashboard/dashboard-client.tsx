@@ -890,7 +890,7 @@ export function DashboardClient({ data }: DashboardClientProps) {
                   <p className="text-xs font-mono uppercase text-muted-foreground">
                     Revision
                   </p>
-                  <p className="font-display font-bold text-primary">
+                  <p className="font-display font-bold text-accent-deep">
                     {data.adminOrStats.registrationStats.revisionCount}
                   </p>
                 </div>
