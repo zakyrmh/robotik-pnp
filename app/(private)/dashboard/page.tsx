@@ -261,12 +261,78 @@ export default async function DashboardPage() {
       .from("tasks")
       .select("*", { count: "exact", head: true });
 
+    // 6. Registration (oprec) stats per status
+    const { data: registrations } = await supabase
+      .from("registrations")
+      .select("status");
+    const regCount = (s: string) =>
+      registrations?.filter((r) => r.status === s).length || 0;
+
+    // 7. Upcoming caang activities (not soft-deleted)
+    const { data: upcomingCaangActs } = await supabase
+      .from("activities")
+      .select("id, title, start_date, location")
+      .eq("target_audience", "caang")
+      .is("deleted_at", null)
+      .gte("end_date", nowIso)
+      .order("start_date", { ascending: true })
+      .limit(4);
+
+    // 8. Attendance summary for caang members
+    const { data: caangAttendances } = await supabase
+      .from("attendances")
+      .select("status, profiles!inner(role)")
+      .eq("profiles.role", "caang");
+    const attCount = (s: string) =>
+      caangAttendances?.filter((a) => a.status === s).length || 0;
+
+    // 9. Task submission progress + average grade
+    const { data: taskSubmissions } = await supabase
+      .from("task_submissions")
+      .select("status, grade");
+    const subCount = (s: string) =>
+      taskSubmissions?.filter((t) => t.status === s).length || 0;
+    const gradedSubmissions =
+      taskSubmissions?.filter((t) => t.grade !== null) || [];
+    const averageGrade =
+      gradedSubmissions.length > 0
+        ? Math.round(
+            gradedSubmissions.reduce((sum, t) => sum + (t.grade || 0), 0) /
+              gradedSubmissions.length,
+          )
+        : 0;
+
     dataPayload.adminOrStats = {
       totalCaangs: totalCaangs || 0,
       totalAnggota: totalAnggota || 0,
       totalGroups: totalGroups || 0,
       pendingSubmissions: pendingSubmissions || 0,
       totalTasks: totalTasks || 0,
+      overview: {
+        totalCaangGroups: totalGroups || 0,
+      },
+      registrationStats: {
+        process: regCount("process"),
+        pending: regCount("pending"),
+        verified: regCount("verified"),
+        rejected: regCount("rejected"),
+        revision: regCount("revision"),
+      },
+      upcomingCaangActivities: upcomingCaangActs || [],
+      attendanceSummary: {
+        hadir: attCount("hadir"),
+        izin: attCount("izin"),
+        sakit: attCount("sakit"),
+        alfa: attCount("alfa"),
+        telat: attCount("telat"),
+      },
+      taskProgress: {
+        belumSelesai: subCount("belum_selesai"),
+        diperiksa: subCount("diperiksa"),
+        selesai: subCount("selesai"),
+        revisi: subCount("revisi"),
+        averageGrade,
+      },
     };
   } else if (profile.role === "admin-kestari") {
     // 1. Total piket reports submitted across organization
