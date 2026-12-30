@@ -474,6 +474,16 @@ export default async function DashboardPage() {
       upcomingActivities: upcomingActs || [],
     };
   } else if (profile.role === "admin-komdis") {
+    // Admin client opsional untuk join profil lintas-role (guard + fallback RLS)
+    let adminDb = supabase;
+    if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      try {
+        adminDb = createAdminClient();
+      } catch {
+        adminDb = supabase;
+      }
+    }
+
     // 1. Pending leave requests (hanya anggota/pengurus aktif, exclude caang & alumni)
     const { count: pendingLeaves } = await supabase
       .from("attendances")
@@ -482,6 +492,102 @@ export default async function DashboardPage() {
       .is("verified_by", null)
       .neq("profiles.role", "caang")
       .neq("profiles.role", "alumni");
+
+    // 1b. Daftar izin pending terbaru (max 5) dengan nama/NIM bila tersedia
+    interface RawPendingLeave {
+      id: string;
+      status: string;
+      created_at: string;
+      profile_id: string | null;
+      profiles:
+        | { full_name: string | null; nim: string | null; role: string }
+        | { full_name: string | null; nim: string | null; role: string }[]
+        | null;
+      activities:
+        | { title: string; start_date: string }
+        | { title: string; start_date: string }[]
+        | null;
+    }
+
+    interface PendingLeaveItem {
+      id: string;
+      status: string;
+      fullName: string | null;
+      nim: string | null;
+      activityTitle: string | null;
+      activityStartDate: string | null;
+      createdAt: string;
+    }
+
+    const mapPendingLeaveRows = (rows: RawPendingLeave[]) =>
+      rows
+        .map((row) => {
+          const prof = Array.isArray(row.profiles)
+            ? row.profiles[0]
+            : row.profiles;
+          const act = Array.isArray(row.activities)
+            ? row.activities[0]
+            : row.activities;
+          return {
+            role: prof?.role ?? null,
+            item: {
+              id: row.id,
+              status: String(row.status),
+              fullName: prof?.full_name ?? null,
+              nim: prof?.nim ?? null,
+              activityTitle: act?.title ?? null,
+              activityStartDate: act?.start_date ?? null,
+              createdAt: row.created_at,
+            } satisfies PendingLeaveItem,
+          };
+        })
+        .filter(({ role }) => role !== "caang" && role !== "alumni")
+        .slice(0, 5)
+        .map(({ item }) => item);
+
+    let pendingLeavesList: PendingLeaveItem[] = [];
+    const { data: pendingLeaveRows, error: pendingLeaveError } = await adminDb
+      .from("attendances")
+      .select(
+        `
+        id,
+        status,
+        created_at,
+        profile_id,
+        profiles:profile_id!inner(full_name, nim, role),
+        activities:activity_id(title, start_date)
+      `,
+      )
+      .in("status", ["sakit", "izin"])
+      .is("verified_by", null)
+      .neq("profiles.role", "caang")
+      .neq("profiles.role", "alumni")
+      .order("created_at", { ascending: false })
+      .limit(5);
+
+    if (!pendingLeaveError && pendingLeaveRows) {
+      pendingLeavesList = mapPendingLeaveRows(
+        pendingLeaveRows as unknown as RawPendingLeave[],
+      );
+    } else {
+      // Fallback tanpa nama bila join profil tidak tersedia
+      const { data: fallbackLeaveRows } = await supabase
+        .from("attendances")
+        .select("id, status, created_at, profile_id")
+        .in("status", ["sakit", "izin"])
+        .is("verified_by", null)
+        .order("created_at", { ascending: false })
+        .limit(5);
+      pendingLeavesList = (fallbackLeaveRows || []).map((row) => ({
+        id: row.id,
+        status: String(row.status),
+        fullName: null,
+        nim: null,
+        activityTitle: null,
+        activityStartDate: null,
+        createdAt: row.created_at,
+      }));
+    }
 
     // 2. Today's activities
     const startOfToday = new Date();
@@ -538,17 +644,55 @@ export default async function DashboardPage() {
       .select("*", { count: "exact", head: true })
       .eq("reported_by", user.id);
 
-    // 7. Upcoming Activities for active members (limit 3)
+    // 7. Upcoming Activities for active members (limit 5, audiens anggota)
     const { data: upcomingActs } = await supabase
       .from("activities")
       .select("id, title, start_date, location")
       .is("deleted_at", null)
+      .eq("target_audience", "anggota")
       .gte("end_date", nowIso)
       .order("start_date", { ascending: true })
+      .limit(5);
+
+    // 8. Jumlah kegiatan audiens anggota pada minggu berjalan (Senin–Minggu WIB)
+    const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
+    const nowWib = new Date(new Date(nowIso).getTime() + WIB_OFFSET_MS);
+    const dayWib = nowWib.getUTCDay(); // 0 = Minggu
+    const diffToMonday = (dayWib + 6) % 7; // Senin = 0
+    const mondayWibStartUtc =
+      Date.UTC(
+        nowWib.getUTCFullYear(),
+        nowWib.getUTCMonth(),
+        nowWib.getUTCDate() - diffToMonday,
+      ) - WIB_OFFSET_MS;
+    const nextMondayWibStartUtc = mondayWibStartUtc + 7 * 24 * 60 * 60 * 1000;
+    const { count: weeklyActivitiesCount } = await supabase
+      .from("activities")
+      .select("id", { count: "exact", head: true })
+      .is("deleted_at", null)
+      .eq("target_audience", "anggota")
+      .gte("start_date", new Date(mondayWibStartUtc).toISOString())
+      .lt("start_date", new Date(nextMondayWibStartUtc).toISOString());
+
+    // 9. Log Pemutihan Goro terbaru (max 3)
+    const { data: goroLogRows } = await adminDb
+      .from("discipline_point_logs")
+      .select("id, category, points, description, created_at")
+      .in("category", ["goro_sp1", "goro_sp2", "penyesuaian_komdis"])
+      .order("created_at", { ascending: false })
       .limit(3);
+    const recentGoroLogs = (goroLogRows || []).map((log) => ({
+      id: log.id,
+      category: log.category,
+      points: log.points,
+      description: log.description,
+      createdAt: log.created_at,
+    }));
 
     dataPayload.adminKomdisStats = {
       pendingLeaves: pendingLeaves || 0,
+      pendingLeavesList,
+      weeklyActivitiesCount: weeklyActivitiesCount || 0,
       todayActivitiesCount,
       todayAttendancesCount,
       activeSanctionsCount: activeSanctionsCount || 0,
@@ -556,6 +700,7 @@ export default async function DashboardPage() {
       piketLogsCount: piketLogsCount || 0,
       isScheduledToday,
       upcomingActivities: upcomingActs || [],
+      recentGoroLogs,
     };
   } else if (profile.role === "super-admin") {
     // Admin client bypass to ensure accurate system-wide aggregation
