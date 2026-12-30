@@ -300,9 +300,43 @@ export default async function DashboardPage() {
       .from("activities")
       .select("id, title, start_date, location")
       .is("deleted_at", null)
+      .eq("target_audience", "caang")
       .gte("end_date", nowIso)
       .order("start_date", { ascending: true })
       .limit(5);
+
+    // 2b. Presensi caang (rekap kehadiran seluruh kegiatan caang)
+    const { data: caangActivities } = await supabase
+      .from("activities")
+      .select("id")
+      .eq("target_audience", "caang")
+      .is("deleted_at", null);
+    const caangActivityIds = (caangActivities || []).map((a) => a.id);
+    let caangHadirCount = 0;
+    let caangTelatCount = 0;
+    let caangIzinCount = 0;
+    let caangAlfaCount = 0;
+    let caangTotalAttendances = 0;
+    if (caangActivityIds.length > 0) {
+      const { data: caangAttendances } = await supabase
+        .from("attendances")
+        .select("status")
+        .in("activity_id", caangActivityIds);
+      caangAttendances?.forEach((a) => {
+        caangTotalAttendances++;
+        if (a.status === "hadir") caangHadirCount++;
+        else if (a.status === "telat") caangTelatCount++;
+        else if (a.status === "izin" || a.status === "sakit") caangIzinCount++;
+        else if (a.status === "alfa") caangAlfaCount++;
+      });
+    }
+    const caangAttendanceSummary = {
+      hadirCount: caangHadirCount,
+      telatCount: caangTelatCount,
+      izinCount: caangIzinCount,
+      alfaCount: caangAlfaCount,
+      totalAttendances: caangTotalAttendances,
+    };
 
     // 3. Task progress (status + average grade)
     const { data: taskSubmissions } = await supabase
@@ -351,6 +385,7 @@ export default async function DashboardPage() {
       const divName = i.divisions?.name || "Tanpa Divisi";
       divisionDistribution[divName] = (divisionDistribution[divName] || 0) + 1;
     });
+    const internshipCount = internships?.length || 0;
 
     // 6. Ringkasan presensi
     const attendanceSummary = {
@@ -378,14 +413,17 @@ export default async function DashboardPage() {
         totalRegistrations,
       },
       upcomingCaangActivities: upcomingCaangActivities || [],
+      caangAttendanceSummary,
       taskProgress: {
         totalSubmissions,
         averageGrade: Math.round(averageGrade),
         submissionStatusCounts,
+        gradedCount: gradedSubmissions.length,
       },
       groupDistribution,
       divisionDistribution,
       groupCount,
+      internshipCount,
     };
   } else if (profile.role === "admin-kestari") {
     // 1. Total piket reports submitted across organization
@@ -697,7 +735,7 @@ export default async function DashboardPage() {
 
 function DashboardSkeleton() {
   return (
-    <div className="w-full max-w-5xl mx-auto space-y-6 px-2 sm:px-4 lg:px-6">
+    <div className="w-full max-w-7xl mx-auto space-y-6 px-2 sm:px-4 lg:px-6">
       <Skeleton className="h-24 w-full rounded-xl bg-slate-200 dark:bg-slate-800" />
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <Skeleton className="h-48 w-full rounded-xl bg-slate-200 dark:bg-slate-800 md:col-span-2" />
