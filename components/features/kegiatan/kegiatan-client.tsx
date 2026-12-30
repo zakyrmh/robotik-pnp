@@ -28,6 +28,7 @@ import {
 
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -40,6 +41,14 @@ import {
   DialogFooter,
   DialogDescription,
 } from "@/components/ui/dialog";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerHeader,
+  DrawerFooter,
+  DrawerTitle,
+  DrawerDescription,
+} from "@/components/ui/drawer";
 import { CreateKomdisActivityDialog } from "@/components/features/komdis/create-komdis-activity-dialog";
 import { EditKomdisActivityDialog } from "@/components/features/komdis/edit-komdis-activity-dialog";
 import { softDeleteKomdisActivity } from "@/lib/actions/komdis";
@@ -167,6 +176,8 @@ export function KegiatanClient({
   const { user, loading: authLoading } = useAuth();
   const activeRole = userRole || user?.role;
   const [isPending, startTransition] = useTransition();
+  // Form edit & konfirmasi hapus: modal di desktop, bottom drawer di mobile.
+  const isMobile = useMediaQuery("(max-width: 767px)");
 
   const isRecruitmentMode = variant === "caang-recruitment";
 
@@ -517,6 +528,185 @@ export function KegiatanClient({
 
   const isLoading =
     (authLoading && initialActivities.length === 0) || loadingData;
+
+  // Isi form tambah/edit kegiatan dipakai bersama oleh modal desktop dan bottom drawer mobile.
+  const activityFormFields = (
+    <div className="px-6 py-5 space-y-4 max-h-[60vh] overflow-y-auto">
+      <div className="space-y-1.5">
+        <Label className="text-sm font-medium text-foreground">
+          Judul <span className="text-destructive">*</span>
+        </Label>
+        <Input
+          value={form.title}
+          onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
+          placeholder="Nama kegiatan..."
+          className="rounded-md h-9 bg-card border-border text-sm focus-visible:border-primary focus-visible:ring-primary/20"
+          required
+        />
+      </div>
+
+      {isRecruitmentMode && (
+        <div className="space-y-1.5">
+          <Label className="text-sm font-medium text-foreground">
+            Generation (Angkatan Caang)
+          </Label>
+          <Input
+            type="number"
+            min={1}
+            value={form.generation}
+            onChange={(e) =>
+              setForm((f) => ({ ...f, generation: e.target.value }))
+            }
+            placeholder="Contoh: 22 (kosongkan jika untuk semua angkatan)"
+            className="rounded-md h-9 bg-card border-border text-sm focus-visible:border-primary focus-visible:ring-primary/20"
+            disabled={isGenerationLocked}
+          />
+          {isGenerationLocked && (
+            <p className="text-xs text-muted-foreground">
+              Terkunci ke angkatan aktif ({activeGeneration ?? "-"}
+              ).
+            </p>
+          )}
+        </div>
+      )}
+
+      <div className="space-y-1.5">
+        <Label className="text-sm font-medium text-foreground">Deskripsi</Label>
+        <textarea
+          value={form.description}
+          onChange={(e) =>
+            setForm((f) => ({ ...f, description: e.target.value }))
+          }
+          placeholder="Deskripsi kegiatan (opsional)..."
+          rows={3}
+          className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+        />
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="space-y-1.5">
+          <Label className="text-sm font-medium text-foreground">
+            Waktu Mulai <span className="text-destructive">*</span>
+          </Label>
+          <input
+            type="datetime-local"
+            value={form.start_date}
+            onChange={(e) =>
+              setForm((f) => ({ ...f, start_date: e.target.value }))
+            }
+            className="w-full h-9 rounded-md border border-border bg-card px-3 text-sm font-mono text-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+            required
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label className="text-sm font-medium text-foreground">
+            Waktu Berakhir <span className="text-destructive">*</span>
+          </Label>
+          <input
+            type="datetime-local"
+            value={form.end_date}
+            onChange={(e) =>
+              setForm((f) => ({ ...f, end_date: e.target.value }))
+            }
+            className="w-full h-9 rounded-md border border-border bg-card px-3 text-sm font-mono text-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+            required
+          />
+        </div>
+      </div>
+
+      <div className="space-y-1.5">
+        <Label className="text-sm font-medium text-foreground">Lokasi</Label>
+        <Input
+          value={form.location}
+          onChange={(e) => setForm((f) => ({ ...f, location: e.target.value }))}
+          placeholder="Gedung / ruangan / link online..."
+          className="rounded-md h-9 bg-card border-border text-sm focus-visible:border-primary focus-visible:ring-primary/20"
+        />
+      </div>
+
+      <div className="space-y-1.5">
+        <Label className="text-sm font-medium text-foreground">
+          Banner Kegiatan
+        </Label>
+        {bannerPreview && (
+          <div className="relative w-full h-36 border border-border overflow-hidden rounded-md mb-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={bannerPreview}
+              alt="Preview banner"
+              className="w-full h-full object-cover"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                setBannerPreview(null);
+                setBannerFile(null);
+              }}
+              className="absolute top-2 right-2 w-6 h-6 bg-foreground/80 text-background rounded-full flex items-center justify-center hover:bg-foreground"
+            >
+              <HugeiconsIcon icon={Cancel01Icon} size={12} />
+            </button>
+          </div>
+        )}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={handleBannerChange}
+        />
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          className="w-full h-9 border border-dashed border-border text-muted-foreground text-sm font-medium flex items-center justify-center gap-2 hover:border-primary hover:text-primary transition-colors rounded-md"
+        >
+          <HugeiconsIcon icon={Upload01Icon} size={14} />
+          {bannerPreview ? "Ganti Banner" : "Upload Banner (Maks. 5MB)"}
+        </button>
+      </div>
+    </div>
+  );
+
+  const activityFormActions = (
+    <>
+      <Button
+        type="button"
+        variant="ghost"
+        onClick={() => setIsFormOpen(false)}
+        disabled={isSubmitting}
+        className="rounded-md font-medium text-sm h-9 px-4 text-muted-foreground hover:text-foreground hover:bg-muted"
+      >
+        Batal
+      </Button>
+      <Button
+        type="submit"
+        disabled={isSubmitting}
+        className="rounded-md bg-primary hover:bg-primary-hover text-primary-foreground font-medium text-sm h-9 px-6 disabled:opacity-50"
+      >
+        {isSubmitting
+          ? "Menyimpan..."
+          : editingActivity
+            ? "Perbarui Kegiatan"
+            : "Simpan Kegiatan"}
+      </Button>
+    </>
+  );
+
+  // Isi konfirmasi hapus kegiatan dipakai bersama oleh modal desktop dan bottom drawer mobile.
+  const activityDeleteBody = (
+    <div className="px-6 py-5">
+      <p className="text-sm text-foreground">
+        Apakah Anda yakin ingin menghapus kegiatan{" "}
+        <span className="font-semibold text-foreground">
+          &quot;{deletingActivity?.title}&quot;
+        </span>
+        ?
+      </p>
+      <p className="text-sm text-muted-foreground mt-2">
+        Kegiatan dapat dipulihkan kembali dari halaman Trash.
+      </p>
+    </div>
+  );
 
   return (
     <div className="space-y-6 w-full max-w-7xl mx-auto px-2 sm:px-4 lg:px-6">
@@ -1108,255 +1298,167 @@ export function KegiatanClient({
       )}
 
       {/* ════════════════════════════════════════════════════════════════════
-          MODAL: FORM TAMBAH / EDIT KEGIATAN
+          MODAL / DRAWER: FORM TAMBAH / EDIT KEGIATAN
+          Desktop → modal; Mobile → bottom drawer (swipe turun untuk tutup)
           ════════════════════════════════════════════════════════════════════ */}
-      <Dialog
-        open={isFormOpen}
-        onOpenChange={(open) => {
-          if (!open && !isSubmitting) setIsFormOpen(false);
-        }}
-      >
-        <DialogContent className="max-w-xl rounded-lg border border-border bg-card p-0 overflow-hidden shadow-soft">
-          <DialogHeader className="px-6 pt-6 pb-4 border-b border-border">
-            <DialogTitle className="text-lg font-display font-semibold text-foreground flex items-center gap-2">
-              <HugeiconsIcon
-                icon={editingActivity ? Edit02Icon : Add01Icon}
-                size={18}
-                className="text-primary"
-              />
-              {editingActivity ? "Edit Kegiatan" : "Tambah Kegiatan Baru"}
-            </DialogTitle>
-            <DialogDescription className="text-sm text-muted-foreground">
-              {isRecruitmentMode
-                ? "Target audiens: Caang (otomatis)"
-                : "Form pengelolaan kegiatan UKM Robotik"}
-            </DialogDescription>
-          </DialogHeader>
-
-          <form onSubmit={handleFormSubmit}>
-            <div className="px-6 py-5 space-y-4 max-h-[60vh] overflow-y-auto">
-              <div className="space-y-1.5">
-                <Label className="text-sm font-medium text-foreground">
-                  Judul <span className="text-destructive">*</span>
-                </Label>
-                <Input
-                  value={form.title}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, title: e.target.value }))
-                  }
-                  placeholder="Nama kegiatan..."
-                  className="rounded-md h-9 bg-card border-border text-sm focus-visible:border-primary focus-visible:ring-primary/20"
-                  required
+      {isMobile ? (
+        <Drawer
+          open={isFormOpen}
+          onOpenChange={(open) => {
+            if (!open && !isSubmitting) setIsFormOpen(false);
+          }}
+        >
+          <DrawerContent className="max-h-[92dvh] pb-[env(safe-area-inset-bottom)]">
+            <DrawerHeader className="px-6 pt-2 pb-4 border-b border-border text-left">
+              <DrawerTitle className="text-lg font-display font-semibold text-foreground flex items-center gap-2">
+                <HugeiconsIcon
+                  icon={editingActivity ? Edit02Icon : Add01Icon}
+                  size={18}
+                  className="text-primary"
                 />
+                {editingActivity ? "Edit Kegiatan" : "Tambah Kegiatan Baru"}
+              </DrawerTitle>
+              <DrawerDescription className="text-sm text-muted-foreground">
+                {isRecruitmentMode
+                  ? "Target audiens: Caang (otomatis)"
+                  : "Form pengelolaan kegiatan UKM Robotik"}
+              </DrawerDescription>
+            </DrawerHeader>
+
+            <form
+              onSubmit={handleFormSubmit}
+              className="flex min-h-0 flex-1 flex-col"
+            >
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                {activityFormFields}
               </div>
-
-              {isRecruitmentMode && (
-                <div className="space-y-1.5">
-                  <Label className="text-sm font-medium text-foreground">
-                    Generation (Angkatan Caang)
-                  </Label>
-                  <Input
-                    type="number"
-                    min={1}
-                    value={form.generation}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, generation: e.target.value }))
-                    }
-                    placeholder="Contoh: 22 (kosongkan jika untuk semua angkatan)"
-                    className="rounded-md h-9 bg-card border-border text-sm focus-visible:border-primary focus-visible:ring-primary/20"
-                    disabled={isGenerationLocked}
-                  />
-                  {isGenerationLocked && (
-                    <p className="text-xs text-muted-foreground">
-                      Terkunci ke angkatan aktif ({activeGeneration ?? "-"}
-                      ).
-                    </p>
-                  )}
-                </div>
-              )}
-
-              <div className="space-y-1.5">
-                <Label className="text-sm font-medium text-foreground">
-                  Deskripsi
-                </Label>
-                <textarea
-                  value={form.description}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, description: e.target.value }))
-                  }
-                  placeholder="Deskripsi kegiatan (opsional)..."
-                  rows={3}
-                  className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+              <DrawerFooter className="px-6 py-4 border-t border-border flex-row justify-end">
+                {activityFormActions}
+              </DrawerFooter>
+            </form>
+          </DrawerContent>
+        </Drawer>
+      ) : (
+        <Dialog
+          open={isFormOpen}
+          onOpenChange={(open) => {
+            if (!open && !isSubmitting) setIsFormOpen(false);
+          }}
+        >
+          <DialogContent className="max-w-xl rounded-lg border border-border bg-card p-0 overflow-hidden shadow-soft">
+            <DialogHeader className="px-6 pt-6 pb-4 border-b border-border">
+              <DialogTitle className="text-lg font-display font-semibold text-foreground flex items-center gap-2">
+                <HugeiconsIcon
+                  icon={editingActivity ? Edit02Icon : Add01Icon}
+                  size={18}
+                  className="text-primary"
                 />
-              </div>
+                {editingActivity ? "Edit Kegiatan" : "Tambah Kegiatan Baru"}
+              </DialogTitle>
+              <DialogDescription className="text-sm text-muted-foreground">
+                {isRecruitmentMode
+                  ? "Target audiens: Caang (otomatis)"
+                  : "Form pengelolaan kegiatan UKM Robotik"}
+              </DialogDescription>
+            </DialogHeader>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label className="text-sm font-medium text-foreground">
-                    Waktu Mulai <span className="text-destructive">*</span>
-                  </Label>
-                  <input
-                    type="datetime-local"
-                    value={form.start_date}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, start_date: e.target.value }))
-                    }
-                    className="w-full h-9 rounded-md border border-border bg-card px-3 text-sm font-mono text-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-                    required
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className="text-sm font-medium text-foreground">
-                    Waktu Berakhir <span className="text-destructive">*</span>
-                  </Label>
-                  <input
-                    type="datetime-local"
-                    value={form.end_date}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, end_date: e.target.value }))
-                    }
-                    className="w-full h-9 rounded-md border border-border bg-card px-3 text-sm font-mono text-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-                    required
-                  />
-                </div>
-              </div>
+            <form onSubmit={handleFormSubmit}>
+              {activityFormFields}
+              <DialogFooter className="px-6 py-4 border-t border-border">
+                {activityFormActions}
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
+      )}
 
-              <div className="space-y-1.5">
-                <Label className="text-sm font-medium text-foreground">
-                  Lokasi
-                </Label>
-                <Input
-                  value={form.location}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, location: e.target.value }))
-                  }
-                  placeholder="Gedung / ruangan / link online..."
-                  className="rounded-md h-9 bg-card border-border text-sm focus-visible:border-primary focus-visible:ring-primary/20"
+      {/* ════════════════════════════════════════════════════════════════════
+          MODAL / DRAWER: KONFIRMASI HAPUS (SOFT DELETE)
+          Desktop → modal; Mobile → bottom drawer (swipe turun untuk tutup)
+          ════════════════════════════════════════════════════════════════════ */}
+      {isMobile ? (
+        <Drawer
+          open={!!deletingActivity}
+          onOpenChange={(open) => {
+            if (!open && !isDeleting) setDeletingActivity(null);
+          }}
+        >
+          <DrawerContent className="pb-[env(safe-area-inset-bottom)]">
+            <DrawerHeader className="px-6 pt-2 pb-4 border-b border-border text-left">
+              <DrawerTitle className="text-lg font-display font-semibold text-foreground flex items-center gap-2">
+                <HugeiconsIcon
+                  icon={Delete01Icon}
+                  size={16}
+                  className="text-destructive"
                 />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label className="text-sm font-medium text-foreground">
-                  Banner Kegiatan
-                </Label>
-                {bannerPreview && (
-                  <div className="relative w-full h-36 border border-border overflow-hidden rounded-md mb-2">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={bannerPreview}
-                      alt="Preview banner"
-                      className="w-full h-full object-cover"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setBannerPreview(null);
-                        setBannerFile(null);
-                      }}
-                      className="absolute top-2 right-2 w-6 h-6 bg-foreground/80 text-background rounded-full flex items-center justify-center hover:bg-foreground"
-                    >
-                      <HugeiconsIcon icon={Cancel01Icon} size={12} />
-                    </button>
-                  </div>
-                )}
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={handleBannerChange}
-                />
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="w-full h-9 border border-dashed border-border text-muted-foreground text-sm font-medium flex items-center justify-center gap-2 hover:border-primary hover:text-primary transition-colors rounded-md"
-                >
-                  <HugeiconsIcon icon={Upload01Icon} size={14} />
-                  {bannerPreview ? "Ganti Banner" : "Upload Banner (Maks. 5MB)"}
-                </button>
-              </div>
-            </div>
-
-            <DialogFooter className="px-6 py-4 border-t border-border">
+                Hapus Kegiatan
+              </DrawerTitle>
+              <DrawerDescription className="text-sm text-muted-foreground">
+                Kegiatan akan dipindahkan ke Trash
+              </DrawerDescription>
+            </DrawerHeader>
+            {activityDeleteBody}
+            <DrawerFooter className="px-6 py-4 border-t border-border flex-row justify-end">
               <Button
-                type="button"
                 variant="ghost"
-                onClick={() => setIsFormOpen(false)}
-                disabled={isSubmitting}
+                onClick={() => setDeletingActivity(null)}
+                disabled={isDeleting}
                 className="rounded-md font-medium text-sm h-9 px-4 text-muted-foreground hover:text-foreground hover:bg-muted"
               >
                 Batal
               </Button>
               <Button
-                type="submit"
-                disabled={isSubmitting}
-                className="rounded-md bg-primary hover:bg-primary-hover text-primary-foreground font-medium text-sm h-9 px-6 disabled:opacity-50"
+                onClick={handleSoftDelete}
+                disabled={isDeleting}
+                className="rounded-md bg-destructive hover:bg-destructive/90 text-white font-medium text-sm h-9 px-4 disabled:opacity-50"
               >
-                {isSubmitting
-                  ? "Menyimpan..."
-                  : editingActivity
-                    ? "Perbarui Kegiatan"
-                    : "Simpan Kegiatan"}
+                {isDeleting ? "Menghapus..." : "Pindahkan ke Trash"}
+              </Button>
+            </DrawerFooter>
+          </DrawerContent>
+        </Drawer>
+      ) : (
+        <Dialog
+          open={!!deletingActivity}
+          onOpenChange={(open) => {
+            if (!open && !isDeleting) setDeletingActivity(null);
+          }}
+        >
+          <DialogContent className="max-w-sm rounded-lg border border-border bg-card p-0 overflow-hidden shadow-soft">
+            <DialogHeader className="px-6 pt-6 pb-4 border-b border-border">
+              <DialogTitle className="text-lg font-display font-semibold text-foreground flex items-center gap-2">
+                <HugeiconsIcon
+                  icon={Delete01Icon}
+                  size={16}
+                  className="text-destructive"
+                />
+                Hapus Kegiatan
+              </DialogTitle>
+              <DialogDescription className="text-sm text-muted-foreground">
+                Kegiatan akan dipindahkan ke Trash
+              </DialogDescription>
+            </DialogHeader>
+            {activityDeleteBody}
+            <DialogFooter className="px-6 py-4 border-t border-border">
+              <Button
+                variant="ghost"
+                onClick={() => setDeletingActivity(null)}
+                disabled={isDeleting}
+                className="rounded-md font-medium text-sm h-9 px-4 text-muted-foreground hover:text-foreground hover:bg-muted"
+              >
+                Batal
+              </Button>
+              <Button
+                onClick={handleSoftDelete}
+                disabled={isDeleting}
+                className="rounded-md bg-destructive hover:bg-destructive/90 text-white font-medium text-sm h-9 px-4 disabled:opacity-50"
+              >
+                {isDeleting ? "Menghapus..." : "Pindahkan ke Trash"}
               </Button>
             </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      {/* ════════════════════════════════════════════════════════════════════
-          MODAL: KONFIRMASI HAPUS (SOFT DELETE)
-          ════════════════════════════════════════════════════════════════════ */}
-      <Dialog
-        open={!!deletingActivity}
-        onOpenChange={(open) => {
-          if (!open && !isDeleting) setDeletingActivity(null);
-        }}
-      >
-        <DialogContent className="max-w-sm rounded-lg border border-border bg-card p-0 overflow-hidden shadow-soft">
-          <DialogHeader className="px-6 pt-6 pb-4 border-b border-border">
-            <DialogTitle className="text-lg font-display font-semibold text-foreground flex items-center gap-2">
-              <HugeiconsIcon
-                icon={Delete01Icon}
-                size={16}
-                className="text-destructive"
-              />
-              Hapus Kegiatan
-            </DialogTitle>
-            <DialogDescription className="text-sm text-muted-foreground">
-              Kegiatan akan dipindahkan ke Trash
-            </DialogDescription>
-          </DialogHeader>
-          <div className="px-6 py-5">
-            <p className="text-sm text-foreground">
-              Apakah Anda yakin ingin menghapus kegiatan{" "}
-              <span className="font-semibold text-foreground">
-                &quot;{deletingActivity?.title}&quot;
-              </span>
-              ?
-            </p>
-            <p className="text-sm text-muted-foreground mt-2">
-              Kegiatan dapat dipulihkan kembali dari halaman Trash.
-            </p>
-          </div>
-          <DialogFooter className="px-6 py-4 border-t border-border">
-            <Button
-              variant="ghost"
-              onClick={() => setDeletingActivity(null)}
-              disabled={isDeleting}
-              className="rounded-md font-medium text-sm h-9 px-4 text-muted-foreground hover:text-foreground hover:bg-muted"
-            >
-              Batal
-            </Button>
-            <Button
-              onClick={handleSoftDelete}
-              disabled={isDeleting}
-              className="rounded-md bg-destructive hover:bg-destructive/90 text-white font-medium text-sm h-9 px-4 disabled:opacity-50"
-            >
-              {isDeleting ? "Menghapus..." : "Pindahkan ke Trash"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </DialogContent>
+        </Dialog>
+      )}
 
       {/* ── Komdis Dialogs (Membership Mode) ──────────────────────────────── */}
       {isCreateModalOpen && (

@@ -89,8 +89,7 @@ export function CaangMemberAttendanceTab({
 
       let matchFilter = true;
       if (statusFilter === "has_alfa") matchFilter = member.totals.alfa > 0;
-      else if (statusFilter === "clean")
-        matchFilter = member.totals.alfa === 0;
+      else if (statusFilter === "clean") matchFilter = member.totals.alfa === 0;
       return matchSearch && matchFilter;
     });
   }, [members, search, statusFilter]);
@@ -101,28 +100,42 @@ export function CaangMemberAttendanceTab({
     if (!status) {
       return (
         <span
-          className="inline-block w-2.5 h-2.5 rounded-full border border-slate-300 dark:border-slate-600"
+          className="inline-flex items-center justify-center w-5 h-5 rounded-md border border-slate-300 dark:border-slate-600 font-mono text-[10px] font-bold text-slate-400 dark:text-slate-500"
           title="Belum dicatat"
-        />
+        >
+          ?
+        </span>
       );
     }
-    const color =
+    const style =
       status === "hadir"
-        ? "bg-emerald-500"
+        ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900"
         : status === "telat"
-          ? "bg-amber-500"
-          : status === "izin" || status === "sakit"
-            ? "bg-blue-500"
-            : "bg-red-500";
-    const label =
-      status === "izin" || status === "sakit"
-        ? "Berhalangan"
-        : status.charAt(0).toUpperCase() + status.slice(1);
+          ? "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900"
+          : status === "izin"
+            ? "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900"
+            : status === "sakit"
+              ? "bg-cyan-50 text-cyan-700 border-cyan-200 dark:bg-cyan-950/40 dark:text-cyan-300 dark:border-cyan-900"
+              : "bg-red-50 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900";
+    const label = status.charAt(0).toUpperCase() + status.slice(1);
+    const initial =
+      status === "hadir"
+        ? "H"
+        : status === "telat"
+          ? "T"
+          : status === "izin"
+            ? "I"
+            : status === "sakit"
+              ? "S"
+              : "A";
     return (
       <span
-        className={`inline-block w-2.5 h-2.5 rounded-full ${color}`}
+        className={`inline-flex items-center justify-center w-5 h-5 rounded-md border font-mono text-[10px] font-bold leading-none ${style}`}
         title={label}
-      />
+        aria-label={label}
+      >
+        {initial}
+      </span>
     );
   };
 
@@ -223,6 +236,25 @@ export function CaangMemberAttendanceTab({
         </div>
       </div>
 
+      <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-slate-500">
+        <span>
+          Menampilkan {filteredMembers.length} dari {members.length} caang ·{" "}
+          {activities.length - collapsedCols.size} kegiatan
+        </span>
+        {(search || statusFilter !== "all") && (
+          <button
+            type="button"
+            onClick={() => {
+              setSearch("");
+              setStatusFilter("all");
+            }}
+            className="px-2 py-1 rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+          >
+            Reset Filter
+          </button>
+        )}
+      </div>
+
       {filteredMembers.length === 0 ? (
         <div className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 sm:p-12 text-center rounded-xl shadow-xs">
           <HugeiconsIcon
@@ -304,14 +336,14 @@ export function CaangMemberAttendanceTab({
             ))}
           </div>
 
-          <div className="hidden lg:block overflow-x-auto border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-xl shadow-xs">
+          <div className="hidden lg:block max-h-[75vh] overflow-auto border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-xl shadow-xs">
             <table className="w-full min-w-[900px] border-collapse text-left">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
+                <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800">
                   {tableHeaders.map((header, i) => (
                     <th
                       key={i}
-                      className="p-3 font-mono text-[10px] uppercase tracking-wider font-semibold text-slate-600 dark:text-slate-400 whitespace-nowrap"
+                      className="sticky top-0 z-10 bg-slate-50 dark:bg-slate-800 p-3 font-mono text-[10px] uppercase tracking-wider font-semibold text-slate-600 dark:text-slate-400 whitespace-nowrap"
                       title={header.title}
                     >
                       {header.label}
@@ -365,10 +397,7 @@ export function CaangMemberAttendanceTab({
                       </div>
                     </td>
                     {visibleActivities.map((activity) => (
-                      <td
-                        key={activity.id}
-                        className="p-3 text-center"
-                      >
+                      <td key={activity.id} className="p-3 text-center">
                         <div className="flex items-center justify-center gap-1.5 flex-wrap max-w-[120px] mx-auto">
                           {member.registeredAt &&
                           !(activity.id in member.attendances) ? (
@@ -425,7 +454,10 @@ export function CaangMemberAttendanceTab({
           Telat
         </Badge>
         <Badge className="bg-blue-50 text-blue-700 border border-blue-200">
-          Berhalangan (Izin/Sakit)
+          Izin (I)
+        </Badge>
+        <Badge className="bg-cyan-50 text-cyan-700 border border-cyan-200">
+          Sakit (S)
         </Badge>
         <Badge className="bg-red-50 text-red-700 border border-red-200">
           Alfa
