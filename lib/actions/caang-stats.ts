@@ -108,7 +108,8 @@ async function verifyAdminAccess() {
   ) {
     return {
       authorized: false,
-      error: "Akses ditolak. Anda tidak memiliki izin untuk melihat statistik ini.",
+      error:
+        "Akses ditolak. Anda tidak memiliki izin untuk melihat statistik ini.",
     };
   }
 
@@ -124,7 +125,7 @@ export async function getCaangDashboardStats(
   }
 
   const supabaseAdmin = createSupabaseClient(
-    (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL)!,
+    process.env.SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
   );
 
@@ -333,7 +334,9 @@ export async function getCaangDashboardStats(
 
     // Calculate Average Duration
     const avgDurationHours =
-      durationCount > 0 ? totalDurationMs / durationCount / (1000 * 60 * 60) : 0;
+      durationCount > 0
+        ? totalDurationMs / durationCount / (1000 * 60 * 60)
+        : 0;
 
     let avgDurationDisplay = "0 Menit";
     if (durationCount > 0) {
@@ -484,6 +487,9 @@ export async function getCaangDashboardStats(
     };
   } catch (err) {
     console.error("Unexpected error in getCaangDashboardStats:", err);
-    return { success: false, error: "Terjadi kesalahan sistem saat memproses data." };
+    return {
+      success: false,
+      error: "Terjadi kesalahan sistem saat memproses data.",
+    };
   }
 }

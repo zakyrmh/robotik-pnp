@@ -1,3 +1,4 @@
+import "@/lib/env-assert";
 import { createServerClient } from "@supabase/ssr";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
@@ -8,9 +9,8 @@ export async function createClient() {
   const cookieStore = await cookies();
 
   return createServerClient(
-    (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL)!,
-    (process.env.SUPABASE_ANON_KEY ||
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)!,
+    process.env.SUPABASE_URL!,
+    process.env.SUPABASE_ANON_KEY!,
     {
       cookies: {
         getAll() {
@@ -32,13 +32,30 @@ export async function createClient() {
 
 /**
  * Admin client menggunakan service_role key — BYPASS RLS.
- * Gunakan HANYA di Server Components / Server Actions untuk keperluan
- * read data publik yang RLS-nya belum mengizinkan akses anon.
- * JANGAN pernah gunakan atau expose ke client component.
+ *
+ * @remarks
+ * **DANGEROUS**: This client bypasses all Row Level Security.
+ * - **ALWAYS** verify caller is in a trusted context (Server Component, Server Action, or Webhook route).
+ * - **NEVER** import into client-side code or expose to browser.
+ * - **MUST** be used only for administrative reads where RLS policies are too restrictive.
+ * - Audit log writes should use normal `createClient()` to maintain audit trail integrity.
+ *
+ * @example
+ * ```ts
+ * import { createAdminClient } from "@/lib/supabase/server";
+ * const supabase = createAdminClient();
+ * // ✅ OK: Server-side admin operation
+ * ```
+ * @example
+ * ```ts
+ * // ❌ FORBIDDEN: Client component import
+ * "use client";
+ * import { createAdminClient } from "@/lib/supabase/server"; // ESLint rule blocks this
+ * ```
  */
 export function createAdminClient() {
   return createSupabaseClient<Database>(
-    (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL)!,
+    process.env.SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
     {
       auth: {

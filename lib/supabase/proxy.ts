@@ -25,13 +25,16 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.next({ request });
   }
 
-  // Rate Limiting untuk API Hubungi Kami
+  // Rate Limiting untuk API Hubungi Kami + Dashboard Reads
   const { pathname } = request.nextUrl;
+
+  const getClientIp = () =>
+    request.headers.get("x-forwarded-for")?.split(",")[0] ||
+    request.headers.get("x-real-ip") ||
+    "127.0.0.1";
+
   if (pathname === "/api/contact" && request.method === "POST") {
-    const ip =
-      request.headers.get("x-forwarded-for")?.split(",")[0] ||
-      request.headers.get("x-real-ip") ||
-      "127.0.0.1";
+    const ip = getClientIp();
     const now = Date.now();
     const clientRate = ipCache.get(ip);
 
@@ -59,12 +62,34 @@ export async function updateSession(request: NextRequest) {
     }
   }
 
+  // T-008: Edge rate limiting untuk dashboard reads (Upstash, fallback aman saat Redis belum dikonfigurasi)
+  if (
+    request.method === "GET" &&
+    (pathname === "/dashboard" || pathname.startsWith("/dashboard/"))
+  ) {
+    try {
+      const { dashboardReadRateLimiter } = await import("@/lib/redis");
+      const ip = getClientIp();
+      const { success } = await dashboardReadRateLimiter.limit(ip);
+      if (!success) {
+        return new NextResponse(
+          JSON.stringify({
+            success: false,
+            error: "Terlalu banyak permintaan. Silakan coba lagi nanti.",
+          }),
+          { status: 429, headers: { "Content-Type": "application/json" } },
+        );
+      }
+    } catch {
+      // Redis gagal diakses — jangan blokir request dashboard karena rate limiter.
+    }
+  }
+
   const supabaseResponse = NextResponse.next({ request });
 
   const supabase = createServerClient(
-    (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL)!,
-    (process.env.SUPABASE_ANON_KEY ||
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)!,
+    process.env.SUPABASE_URL!,
+    process.env.SUPABASE_ANON_KEY!,
     {
       cookies: {
         getAll() {
@@ -96,16 +121,28 @@ export async function updateSession(request: NextRequest) {
     "/forgot-password",
   ];
   const internalProtectedRoutes = [
+    "/admin",
+    "/admin/users",
+    "/audit-log",
     "/dashboard",
     "/dashboard-pendaftaran-caang",
     "/kegiatan",
-    "/presensi",
-    "/tugas",
+    "/kegiatan-absensi-caang",
+    "/kegiatan/or",
+    "/kegiatan/sampah",
+    "/kedisiplinan",
     "/magang",
-    "/piket",
-    "/manajemen-kelompok",
+    "/manajemen-akun",
     "/manajemen-caang",
+    "/manajemen-event",
+    "/manajemen-kelompok",
+    "/manajemen-struktur",
+    "/pengaturan-or",
+    "/perizinan",
+    "/piket",
+    "/presensi",
     "/settings",
+    "/tugas",
   ];
   const protectedRoutes = [
     ...internalProtectedRoutes,

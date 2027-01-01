@@ -52,6 +52,8 @@
   --color-primary-hover: var(--primary-hover);
   --color-primary-soft: var(--primary-soft);
   --color-accent-strong: var(--accent-strong);
+  --color-accent-deep: var(--accent-deep);
+  --color-accent-soft: var(--accent-soft);
 
   /* Tipografi — 2 font saja: heading + body */
   --font-display:
@@ -103,6 +105,8 @@
   /* Orange (Soft) sebagai aksen */
   --accent: #fdeee1;
   --accent-foreground: #9a5b30;
+  --accent-deep: #9a5b30;
+  --accent-soft: #fdeee1;
   --accent-strong: #f0975a;
 
   --destructive: #ef4444;
@@ -159,6 +163,8 @@
 
   --accent: rgba(240, 151, 90, 0.15);
   --accent-foreground: #f6b489;
+  --accent-deep: #f0975a;
+  --accent-soft: rgba(240, 151, 90, 0.15);
   --accent-strong: #f0975a;
 
   --destructive: #f87171;

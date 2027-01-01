@@ -3,16 +3,30 @@ import "server-only";
 import crypto from "crypto";
 
 const ALGORITHM = "aes-256-cbc";
-const SECRET_KEY =
-  process.env.QR_SECRET_KEY ||
-  process.env.NEXT_PUBLIC_QR_SECRET_KEY ||
-  process.env.SUPABASE_ANON_KEY ||
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-  process.env.SUPABASE_SERVICE_ROLE_KEY ||
-  "default-fallback-key-32-chars-long";
+
+/**
+ * ENCRYPTION KEY BAGI QR ATTENDANCE TOKENS.
+ *
+ * SECURITY: `import "server-only"` memastikan file ini TIDAK PERNAH
+ * di-bundle ke client-side code. Fallback ke NEXT_PUBLIC_*, ANON_KEY,
+ * SERVICE_ROLE_KEY, atau string hardcoded dihapus agar tidak melemahkan
+ * enkripsi (prinsip least-exposure). QR_SECRET_KEY WAJIB dikonfigurasi.
+ */
+const QR_SECRET_KEY = process.env.QR_SECRET_KEY;
+
+// QR_SECRET_KEY WAJIB dikonfigurasi. Gagal startup dengan pesan jelas
+// daripada diam-diam memakai fallback yang tidak aman.
+if (!QR_SECRET_KEY) {
+  throw new Error(
+    "[crypto.ts] QR_SECRET_KEY belum dikonfigurasi di .env.local.\n" +
+      "  → Tambahkan QR_SECRET_KEY=<string-acak-minimal-32-karakter> ke .env.local\n" +
+      "  → WAJIB untuk keamanan enkripsi token absensi QR.\n" +
+      "  → Simpan AMAN dan jangan pernah commit ke git.",
+  );
+}
 
 // Derive a 32-byte key from the secret
-const key = crypto.createHash("sha256").update(SECRET_KEY).digest();
+const key = crypto.createHash("sha256").update(QR_SECRET_KEY).digest();
 
 function uuidToBuffer(uuid: string): Buffer {
   const hex = uuid.replace(/-/g, "");

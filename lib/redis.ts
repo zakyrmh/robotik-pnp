@@ -89,3 +89,15 @@ export const eventRegistrationRateLimiter =
         prefix: "@upstash/ratelimit/event-registration",
       })
     : createDummyLimiter(10, 15 * 60 * 1000);
+
+// 6. Rate Limiter untuk Dashboard API reads (GET requests dari halaman dashboard)
+// Batas: 100 req per 5m per user (berdasarkan user ID, bukan IP)
+export const dashboardReadRateLimiter =
+  isConfigured && redis
+    ? new Ratelimit({
+        redis,
+        limiter: Ratelimit.slidingWindow(100, "5 m"),
+        analytics: true,
+        prefix: "@upstash/ratelimit/dashboard-read",
+      })
+    : createDummyLimiter(100, 5 * 60 * 1000);
