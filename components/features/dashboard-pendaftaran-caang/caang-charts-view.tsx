@@ -2,7 +2,13 @@
 
 import { motion } from "framer-motion";
 import { CaangDashboardStats } from "@/lib/actions/caang-stats";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
 interface ChartsViewProps {
@@ -10,10 +16,7 @@ interface ChartsViewProps {
 }
 
 export function CaangChartsView({ stats }: ChartsViewProps) {
-  const maxDailyCount = Math.max(
-    ...stats.dailyTrend.map((d) => d.total),
-    1,
-  );
+  const maxDailyCount = Math.max(...stats.dailyTrend.map((d) => d.total), 1);
 
   const maxProgCount = Math.max(
     ...stats.studyProgramDistribution.map((p) => p.count),
@@ -34,7 +37,10 @@ export function CaangChartsView({ stats }: ChartsViewProps) {
                 Jumlah pembuatan akun dan submit form per tanggal pendaftaran.
               </CardDescription>
             </div>
-            <Badge variant="outline" className="text-[10px] font-mono text-muted-foreground border-border">
+            <Badge
+              variant="outline"
+              className="text-[10px] font-mono text-muted-foreground border-border"
+            >
               {stats.dailyTrend.length} Hari Terdaftar
             </Badge>
           </div>
@@ -49,7 +55,9 @@ export function CaangChartsView({ stats }: ChartsViewProps) {
               {/* Custom SVG Bar Chart / Visualizer */}
               <div className="flex items-end gap-2 sm:gap-3 h-48 pt-6 pb-2 px-2 overflow-x-auto border-b border-border">
                 {stats.dailyTrend.map((item) => {
-                  const barHeightPct = Math.round((item.total / maxDailyCount) * 100);
+                  const barHeightPct = Math.round(
+                    (item.total / maxDailyCount) * 100,
+                  );
                   return (
                     <div
                       key={item.date}
@@ -175,10 +183,15 @@ export function CaangChartsView({ stats }: ChartsViewProps) {
               stats.studyProgramDistribution.slice(0, 7).map((prog) => {
                 const pct = Math.round((prog.count / maxProgCount) * 100);
                 return (
-                  <div key={prog.name} className="space-y-1">
+                  <div
+                    key={`${prog.degree}-${prog.name}`}
+                    className="space-y-1"
+                  >
                     <div className="flex justify-between items-center text-xs font-mono">
                       <span className="text-foreground font-medium truncate max-w-[280px] sm:max-w-[400px]">
-                        <span className="text-primary font-bold">[{prog.degree}]</span>{" "}
+                        <span className="text-primary font-bold">
+                          [{prog.degree}]
+                        </span>{" "}
                         {prog.name}
                       </span>
                       <span className="text-muted-foreground shrink-0">
