@@ -103,7 +103,6 @@ async function assertCanManageActivity(
   return activity.target_audience as "caang" | "anggota";
 }
 
-
 // ============================================================================
 // SERVER ACTIONS IMPLEMENTATION
 // ============================================================================
@@ -921,7 +920,7 @@ export async function getKomdisMemberAttendanceSummary(): Promise<{
   const { supabase } = await verifyAnggotaManager();
 
   const supabaseAdmin = createAdminClient(
-    (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL)!,
+    process.env.SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
   );
 
@@ -1149,7 +1148,7 @@ export async function getKomdisActivityAttendanceSummary(
   }
 
   const supabaseAdmin = createAdminClient(
-    (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL)!,
+    process.env.SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
   );
 
@@ -1340,7 +1339,7 @@ export async function getActivityAttendanceDetail(
   const { supabase } = await verifyAnyManager();
 
   const supabaseAdmin = createAdminClient(
-    (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL)!,
+    process.env.SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
   );
 

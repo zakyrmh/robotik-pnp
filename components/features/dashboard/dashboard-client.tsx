@@ -744,215 +744,94 @@ export function DashboardClient({ data }: DashboardClientProps) {
       {/* ==================================================== */}
       {/* 3. ADMIN OR DASHBOARD VIEW (8 kartu)                 */}
       {/* ==================================================== */}
-      {profile.role === "admin-or" && data.adminOrStats && (() => {
-        const taskStatusLabels: Record<string, string> = {
-          belum_selesai: "Belum Selesai",
-          diperiksa: "Diperiksa",
-          selesai: "Selesai",
-          revisi: "Revisi",
-        };
-        const personalPct =
-          data.adminOrStats.attendanceSummary.totalAttendances > 0
-            ? Math.round(
-                (data.adminOrStats.attendanceSummary.hadirCount /
-                  data.adminOrStats.attendanceSummary.totalAttendances) *
-                  100,
-              )
-            : 0;
-        const caangPct =
-          data.adminOrStats.caangAttendanceSummary.totalAttendances > 0
-            ? Math.round(
-                (data.adminOrStats.caangAttendanceSummary.hadirCount /
-                  data.adminOrStats.caangAttendanceSummary.totalAttendances) *
-                  100,
-              )
-            : 0;
-        const taskStatusEntries = Object.entries(
-          data.adminOrStats.taskProgress.submissionStatusCounts,
-        ).map(([status, count]) => ({
-          label: taskStatusLabels[status] ?? "Lainnya",
-          count,
-        }));
-        const groupEntries = Object.entries(
-          data.adminOrStats.groupDistribution,
-        );
-        const divisionEntries = Object.entries(
-          data.adminOrStats.divisionDistribution,
-        );
-        return (
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">
-            {/* 1. Kapabilitas Anggota (Personal) */}
-            <Card className="min-w-0 h-full bg-card border border-border rounded-2xl shadow-xs p-4">
-              <CardHeader className="pb-2 min-w-0">
-                <CardTitle className="text-sm font-display font-semibold text-foreground flex items-center gap-2">
-                  <HugeiconsIcon
-                    icon={UserGroupIcon}
-                    size={18}
-                    className="text-emerald-600 dark:text-emerald-400 shrink-0"
-                  />
-                  <span className="min-w-0 break-words">
-                    Kapabilitas Anggota
-                  </span>
-                </CardTitle>
-                <CardDescription className="text-xs font-mono text-muted-foreground">
-                  Ringkasan data personal akun Anda
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3 min-w-0">
-                <div className="grid grid-cols-2 gap-3">
-                  {[
-                    {
-                      label: "Minggu Piket",
-                      value:
-                        data.adminOrStats.piketDays.length > 0
-                          ? data.adminOrStats.piketDays.length
-                          : 0,
-                    },
-                    {
-                      label: "Jadwal Hari Ini",
-                      value: data.adminOrStats.isScheduledToday
-                        ? "Ya"
-                        : "Tidak",
-                    },
-                    {
-                      label: "Hadir",
-                      value: data.adminOrStats.attendanceSummary.hadirCount,
-                    },
-                    {
-                      label: "Telat",
-                      value: data.adminOrStats.attendanceSummary.telatCount,
-                    },
-                    {
-                      label: "Izin/Sakit",
-                      value: data.adminOrStats.attendanceSummary.izinCount,
-                    },
-                    {
-                      label: "Alfa",
-                      value: data.adminOrStats.attendanceSummary.alfaCount,
-                    },
-                  ].map((m) => (
-                    <div key={m.label} className="min-w-0">
-                      <p className="text-[11px] leading-tight font-mono uppercase text-muted-foreground break-words">
-                        {m.label}
-                      </p>
-                      <p className="text-lg font-bold tabular-nums text-foreground">
-                        {m.value}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-                <div className="min-w-0">
-                  <p className="text-[11px] leading-tight font-mono uppercase text-muted-foreground break-words">
-                    Kehadiran (%)
-                  </p>
-                  <p className="text-lg font-bold tabular-nums text-primary">
-                    {personalPct}%
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* 2. Kegiatan */}
-            <Card className="min-w-0 h-full bg-card border border-border rounded-2xl shadow-xs p-4">
-              <CardHeader className="pb-2 min-w-0 flex flex-row items-start justify-between gap-2">
-                <div className="min-w-0">
+      {profile.role === "admin-or" &&
+        data.adminOrStats &&
+        (() => {
+          const taskStatusLabels: Record<string, string> = {
+            belum_selesai: "Belum Selesai",
+            diperiksa: "Diperiksa",
+            selesai: "Selesai",
+            revisi: "Revisi",
+          };
+          const personalPct =
+            data.adminOrStats.attendanceSummary.totalAttendances > 0
+              ? Math.round(
+                  (data.adminOrStats.attendanceSummary.hadirCount /
+                    data.adminOrStats.attendanceSummary.totalAttendances) *
+                    100,
+                )
+              : 0;
+          const caangPct =
+            data.adminOrStats.caangAttendanceSummary.totalAttendances > 0
+              ? Math.round(
+                  (data.adminOrStats.caangAttendanceSummary.hadirCount /
+                    data.adminOrStats.caangAttendanceSummary.totalAttendances) *
+                    100,
+                )
+              : 0;
+          const taskStatusEntries = Object.entries(
+            data.adminOrStats.taskProgress.submissionStatusCounts,
+          ).map(([status, count]) => ({
+            label: taskStatusLabels[status] ?? "Lainnya",
+            count,
+          }));
+          const groupEntries = Object.entries(
+            data.adminOrStats.groupDistribution,
+          );
+          const divisionEntries = Object.entries(
+            data.adminOrStats.divisionDistribution,
+          );
+          return (
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">
+              {/* 1. Kapabilitas Anggota (Personal) */}
+              <Card className="min-w-0 h-full bg-card border border-border rounded-2xl shadow-xs p-4">
+                <CardHeader className="pb-2 min-w-0">
                   <CardTitle className="text-sm font-display font-semibold text-foreground flex items-center gap-2">
                     <HugeiconsIcon
-                      icon={Calendar03Icon}
+                      icon={UserGroupIcon}
                       size={18}
-                      className="text-primary shrink-0"
+                      className="text-emerald-600 dark:text-emerald-400 shrink-0"
                     />
-                    <span className="min-w-0 break-words">Kegiatan</span>
+                    <span className="min-w-0 break-words">
+                      Kapabilitas Anggota
+                    </span>
                   </CardTitle>
                   <CardDescription className="text-xs font-mono text-muted-foreground">
-                    Agenda Mendatang
+                    Ringkasan data personal akun Anda
                   </CardDescription>
-                </div>
-                <Link
-                  href="/kegiatan"
-                  className="text-xs font-mono text-primary hover:text-accent transition-colors shrink-0"
-                >
-                  Semua &rarr;
-                </Link>
-              </CardHeader>
-              <CardContent className="space-y-2 min-w-0">
-                {data.adminOrStats.upcomingActivities.length === 0 ? (
-                  <p className="text-xs font-mono text-muted-foreground">
-                    Belum ada agenda mendatang.
-                  </p>
-                ) : (
-                  data.adminOrStats.upcomingActivities.map((act) => (
-                    <Link
-                      key={act.id}
-                      href={`/kegiatan/${act.id}`}
-                      className="block min-w-0 text-sm text-primary hover:text-accent transition-colors"
-                    >
-                      <span className="block truncate font-medium">
-                        {act.title}
-                      </span>
-                      <span className="block text-[11px] font-mono text-muted-foreground truncate">
-                        {new Date(act.start_date).toLocaleDateString("id-ID", {
-                          weekday: "short",
-                          day: "numeric",
-                          month: "short",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
-                        {act.location ? ` · ${act.location}` : ""}
-                      </span>
-                    </Link>
-                  ))
-                )}
-              </CardContent>
-            </Card>
-
-            {/* 3. Presensi Caang */}
-            <Card className="min-w-0 h-full bg-card border border-border rounded-2xl shadow-xs p-4">
-              <CardHeader className="pb-2 min-w-0">
-                <CardTitle className="text-sm font-display font-semibold text-foreground flex items-center gap-2">
-                  <HugeiconsIcon
-                    icon={CheckmarkCircle01Icon}
-                    size={18}
-                    className="text-emerald-600 dark:text-emerald-400 shrink-0"
-                  />
-                  <span className="min-w-0 break-words">Presensi Caang</span>
-                </CardTitle>
-                <CardDescription className="text-xs font-mono text-muted-foreground">
-                  Rekap kehadiran kegiatan caang
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="min-w-0">
-                {data.adminOrStats.caangAttendanceSummary.totalAttendances ===
-                0 ? (
-                  <p className="text-xs font-mono text-muted-foreground">
-                    Belum ada data presensi caang.
-                  </p>
-                ) : (
+                </CardHeader>
+                <CardContent className="space-y-3 min-w-0">
                   <div className="grid grid-cols-2 gap-3">
                     {[
                       {
+                        label: "Minggu Piket",
+                        value:
+                          data.adminOrStats.piketDays.length > 0
+                            ? data.adminOrStats.piketDays.length
+                            : 0,
+                      },
+                      {
+                        label: "Jadwal Hari Ini",
+                        value: data.adminOrStats.isScheduledToday
+                          ? "Ya"
+                          : "Tidak",
+                      },
+                      {
                         label: "Hadir",
-                        value: data.adminOrStats.caangAttendanceSummary.hadirCount,
+                        value: data.adminOrStats.attendanceSummary.hadirCount,
                       },
                       {
                         label: "Telat",
-                        value: data.adminOrStats.caangAttendanceSummary.telatCount,
+                        value: data.adminOrStats.attendanceSummary.telatCount,
                       },
                       {
                         label: "Izin/Sakit",
-                        value: data.adminOrStats.caangAttendanceSummary.izinCount,
+                        value: data.adminOrStats.attendanceSummary.izinCount,
                       },
                       {
                         label: "Alfa",
-                        value: data.adminOrStats.caangAttendanceSummary.alfaCount,
+                        value: data.adminOrStats.attendanceSummary.alfaCount,
                       },
-                      {
-                        label: "Total",
-                        value:
-                          data.adminOrStats.caangAttendanceSummary
-                            .totalAttendances,
-                      },
-                      { label: "Kehadiran (%)", value: `${caangPct}%` },
                     ].map((m) => (
                       <div key={m.label} className="min-w-0">
                         <p className="text-[11px] leading-tight font-mono uppercase text-muted-foreground break-words">
@@ -964,269 +843,398 @@ export function DashboardClient({ data }: DashboardClientProps) {
                       </div>
                     ))}
                   </div>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* 4. Manajemen Caang */}
-            <Card className="min-w-0 h-full bg-card border border-border rounded-2xl shadow-xs p-4">
-              <CardHeader className="pb-2 min-w-0">
-                <CardTitle className="text-sm font-display font-semibold text-foreground flex items-center gap-2">
-                  <HugeiconsIcon
-                    icon={Shield01Icon}
-                    size={18}
-                    className="text-accent-deep dark:text-accent shrink-0"
-                  />
-                  <span className="min-w-0 break-words">Manajemen Caang</span>
-                </CardTitle>
-                <CardDescription className="text-xs font-mono text-muted-foreground">
-                  Statistik pendaftar
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="min-w-0">
-                <div className="grid grid-cols-2 gap-3">
-                  {[
-                    {
-                      label: "Proses",
-                      value:
-                        data.adminOrStats.registrationStats.processCount,
-                      color: "text-primary",
-                    },
-                    {
-                      label: "Menunggu",
-                      value:
-                        data.adminOrStats.registrationStats.pendingCount,
-                      color: "text-warning",
-                    },
-                    {
-                      label: "Terverifikasi",
-                      value:
-                        data.adminOrStats.registrationStats.verifiedCount,
-                      color: "text-success",
-                    },
-                    {
-                      label: "Ditolak",
-                      value:
-                        data.adminOrStats.registrationStats.rejectedCount,
-                      color: "text-destructive",
-                    },
-                    {
-                      label: "Revisi",
-                      value:
-                        data.adminOrStats.registrationStats.revisionCount,
-                      color: "text-accent-deep",
-                    },
-                    {
-                      label: "Total Pendaftar",
-                      value:
-                        data.adminOrStats.registrationStats.totalRegistrations,
-                      color: "text-foreground",
-                    },
-                  ].map((m) => (
-                    <div key={m.label} className="min-w-0">
-                      <p className="text-[11px] leading-tight font-mono uppercase text-muted-foreground break-words">
-                        {m.label}
-                      </p>
-                      <p
-                        className={`text-lg font-bold tabular-nums ${m.color}`}
-                      >
-                        {m.value}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* 5. Tugas Caang */}
-            <Card className="min-w-0 h-full bg-card border border-border rounded-2xl shadow-xs p-4">
-              <CardHeader className="pb-2 min-w-0">
-                <CardTitle className="text-sm font-display font-semibold text-foreground flex items-center gap-2">
-                  <HugeiconsIcon
-                    icon={Task01Icon}
-                    size={18}
-                    className="text-primary shrink-0"
-                  />
-                  <span className="min-w-0 break-words">Tugas Caang</span>
-                </CardTitle>
-                <CardDescription className="text-xs font-mono text-muted-foreground">
-                  Total submission dan status
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3 min-w-0">
-                <div className="min-w-0">
-                  <p className="text-[11px] leading-tight font-mono uppercase text-muted-foreground break-words">
-                    Total Submission
-                  </p>
-                  <p className="text-lg font-bold tabular-nums text-foreground">
-                    {data.adminOrStats.taskProgress.totalSubmissions}
-                  </p>
-                </div>
-                <div className="space-y-2">
-                  {taskStatusEntries.map((s) => (
-                    <div
-                      key={s.label}
-                      className="flex items-center justify-between gap-2 min-w-0"
-                    >
-                      <span className="text-sm text-foreground min-w-0 break-words">
-                        {s.label}
-                      </span>
-                      <span className="text-xs font-mono tabular-nums text-primary shrink-0">
-                        {s.count}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* 6. Nilai Caang */}
-            <Card className="min-w-0 h-full bg-card border border-border rounded-2xl shadow-xs p-4">
-              <CardHeader className="pb-2 min-w-0">
-                <CardTitle className="text-sm font-display font-semibold text-foreground flex items-center gap-2">
-                  <HugeiconsIcon
-                    icon={CheckmarkCircle01Icon}
-                    size={18}
-                    className="text-primary shrink-0"
-                  />
-                  <span className="min-w-0 break-words">Nilai Caang</span>
-                </CardTitle>
-                <CardDescription className="text-xs font-mono text-muted-foreground">
-                  Rata-rata grade submission
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="min-w-0">
-                {data.adminOrStats.taskProgress.gradedCount === 0 ? (
-                  <p className="text-xs font-mono text-muted-foreground">
-                    Belum ada nilai.
-                  </p>
-                ) : (
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="min-w-0">
-                      <p className="text-[11px] leading-tight font-mono uppercase text-muted-foreground break-words">
-                        Rata-rata Grade
-                      </p>
-                      <p className="text-lg font-bold tabular-nums text-primary">
-                        {data.adminOrStats.taskProgress.averageGrade}
-                      </p>
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-[11px] leading-tight font-mono uppercase text-muted-foreground break-words">
-                        Sudah Dinilai
-                      </p>
-                      <p className="text-lg font-bold tabular-nums text-foreground">
-                        {data.adminOrStats.taskProgress.gradedCount}
-                      </p>
-                    </div>
+                  <div className="min-w-0">
+                    <p className="text-[11px] leading-tight font-mono uppercase text-muted-foreground break-words">
+                      Kehadiran (%)
+                    </p>
+                    <p className="text-lg font-bold tabular-nums text-primary">
+                      {personalPct}%
+                    </p>
                   </div>
-                )}
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
 
-            {/* 7. Kelompok Caang */}
-            <Card className="min-w-0 h-full bg-card border border-border rounded-2xl shadow-xs p-4">
-              <CardHeader className="pb-2 min-w-0">
-                <CardTitle className="text-sm font-display font-semibold text-foreground flex items-center gap-2">
-                  <HugeiconsIcon
-                    icon={UserGroupIcon}
-                    size={18}
-                    className="text-accent-deep dark:text-accent shrink-0"
-                  />
-                  <span className="min-w-0 break-words">Kelompok Caang</span>
-                </CardTitle>
-                <CardDescription className="text-xs font-mono text-muted-foreground">
-                  Total kelompok dan anggota
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3 min-w-0">
-                {data.adminOrStats.groupCount === 0 &&
-                groupEntries.length === 0 ? (
-                  <p className="text-xs font-mono text-muted-foreground">
-                    Belum ada kelompok caang.
-                  </p>
-                ) : (
-                  <>
-                    <div className="min-w-0">
-                      <p className="text-[11px] leading-tight font-mono uppercase text-muted-foreground break-words">
-                        Total Kelompok
-                      </p>
-                      <p className="text-lg font-bold tabular-nums text-foreground">
-                        {data.adminOrStats.groupCount}
-                      </p>
-                    </div>
-                    <div className="space-y-2">
-                      {groupEntries.map(([group, count]) => (
-                        <div
-                          key={group}
-                          className="flex items-center justify-between gap-2 min-w-0"
-                        >
-                          <span className="text-sm text-foreground min-w-0 break-words">
-                            {group}
-                          </span>
-                          <span className="text-xs font-mono tabular-nums text-primary shrink-0">
-                            {count}
-                          </span>
+              {/* 2. Kegiatan */}
+              <Card className="min-w-0 h-full bg-card border border-border rounded-2xl shadow-xs p-4">
+                <CardHeader className="pb-2 min-w-0 flex flex-row items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <CardTitle className="text-sm font-display font-semibold text-foreground flex items-center gap-2">
+                      <HugeiconsIcon
+                        icon={Calendar03Icon}
+                        size={18}
+                        className="text-primary shrink-0"
+                      />
+                      <span className="min-w-0 break-words">Kegiatan</span>
+                    </CardTitle>
+                    <CardDescription className="text-xs font-mono text-muted-foreground">
+                      Agenda Mendatang
+                    </CardDescription>
+                  </div>
+                  <Link
+                    href="/kegiatan"
+                    className="text-xs font-mono text-primary hover:text-accent transition-colors shrink-0"
+                  >
+                    Semua &rarr;
+                  </Link>
+                </CardHeader>
+                <CardContent className="space-y-2 min-w-0">
+                  {data.adminOrStats.upcomingActivities.length === 0 ? (
+                    <p className="text-xs font-mono text-muted-foreground">
+                      Belum ada agenda mendatang.
+                    </p>
+                  ) : (
+                    data.adminOrStats.upcomingActivities.map((act) => (
+                      <Link
+                        key={act.id}
+                        href={`/kegiatan/${act.id}`}
+                        className="block min-w-0 text-sm text-primary hover:text-accent transition-colors"
+                      >
+                        <span className="block truncate font-medium">
+                          {act.title}
+                        </span>
+                        <span className="block text-[11px] font-mono text-muted-foreground truncate">
+                          {new Date(act.start_date).toLocaleDateString(
+                            "id-ID",
+                            {
+                              weekday: "short",
+                              day: "numeric",
+                              month: "short",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            },
+                          )}
+                          {act.location ? ` · ${act.location}` : ""}
+                        </span>
+                      </Link>
+                    ))
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* 3. Presensi Caang */}
+              <Card className="min-w-0 h-full bg-card border border-border rounded-2xl shadow-xs p-4">
+                <CardHeader className="pb-2 min-w-0">
+                  <CardTitle className="text-sm font-display font-semibold text-foreground flex items-center gap-2">
+                    <HugeiconsIcon
+                      icon={CheckmarkCircle01Icon}
+                      size={18}
+                      className="text-emerald-600 dark:text-emerald-400 shrink-0"
+                    />
+                    <span className="min-w-0 break-words">Presensi Caang</span>
+                  </CardTitle>
+                  <CardDescription className="text-xs font-mono text-muted-foreground">
+                    Rekap kehadiran kegiatan caang
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="min-w-0">
+                  {data.adminOrStats.caangAttendanceSummary.totalAttendances ===
+                  0 ? (
+                    <p className="text-xs font-mono text-muted-foreground">
+                      Belum ada data presensi caang.
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-3">
+                      {[
+                        {
+                          label: "Hadir",
+                          value:
+                            data.adminOrStats.caangAttendanceSummary.hadirCount,
+                        },
+                        {
+                          label: "Telat",
+                          value:
+                            data.adminOrStats.caangAttendanceSummary.telatCount,
+                        },
+                        {
+                          label: "Izin/Sakit",
+                          value:
+                            data.adminOrStats.caangAttendanceSummary.izinCount,
+                        },
+                        {
+                          label: "Alfa",
+                          value:
+                            data.adminOrStats.caangAttendanceSummary.alfaCount,
+                        },
+                        {
+                          label: "Total",
+                          value:
+                            data.adminOrStats.caangAttendanceSummary
+                              .totalAttendances,
+                        },
+                        { label: "Kehadiran (%)", value: `${caangPct}%` },
+                      ].map((m) => (
+                        <div key={m.label} className="min-w-0">
+                          <p className="text-[11px] leading-tight font-mono uppercase text-muted-foreground break-words">
+                            {m.label}
+                          </p>
+                          <p className="text-lg font-bold tabular-nums text-foreground">
+                            {m.value}
+                          </p>
                         </div>
                       ))}
                     </div>
-                  </>
-                )}
-              </CardContent>
-            </Card>
+                  )}
+                </CardContent>
+              </Card>
 
-            {/* 8. Magang Caang */}
-            <Card className="min-w-0 h-full bg-card border border-border rounded-2xl shadow-xs p-4">
-              <CardHeader className="pb-2 min-w-0">
-                <CardTitle className="text-sm font-display font-semibold text-foreground flex items-center gap-2">
-                  <HugeiconsIcon
-                    icon={ComputerIcon}
-                    size={18}
-                    className="text-primary shrink-0"
-                  />
-                  <span className="min-w-0 break-words">Magang Caang</span>
-                </CardTitle>
-                <CardDescription className="text-xs font-mono text-muted-foreground">
-                  Peserta magang per divisi
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3 min-w-0">
-                {data.adminOrStats.internshipCount === 0 &&
-                divisionEntries.length === 0 ? (
-                  <p className="text-xs font-mono text-muted-foreground">
-                    Belum ada data magang.
-                  </p>
-                ) : (
-                  <>
-                    <div className="min-w-0">
-                      <p className="text-[11px] leading-tight font-mono uppercase text-muted-foreground break-words">
-                        Total Peserta
-                      </p>
-                      <p className="text-lg font-bold tabular-nums text-foreground">
-                        {data.adminOrStats.internshipCount}
-                      </p>
-                    </div>
-                    <div className="space-y-2">
-                      {divisionEntries.map(([division, count]) => (
-                        <div
-                          key={division}
-                          className="flex items-center justify-between gap-2 min-w-0"
+              {/* 4. Manajemen Caang */}
+              <Card className="min-w-0 h-full bg-card border border-border rounded-2xl shadow-xs p-4">
+                <CardHeader className="pb-2 min-w-0">
+                  <CardTitle className="text-sm font-display font-semibold text-foreground flex items-center gap-2">
+                    <HugeiconsIcon
+                      icon={Shield01Icon}
+                      size={18}
+                      className="text-accent-deep dark:text-accent shrink-0"
+                    />
+                    <span className="min-w-0 break-words">Manajemen Caang</span>
+                  </CardTitle>
+                  <CardDescription className="text-xs font-mono text-muted-foreground">
+                    Statistik pendaftar
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="min-w-0">
+                  <div className="grid grid-cols-2 gap-3">
+                    {[
+                      {
+                        label: "Proses",
+                        value: data.adminOrStats.registrationStats.processCount,
+                        color: "text-primary",
+                      },
+                      {
+                        label: "Menunggu",
+                        value: data.adminOrStats.registrationStats.pendingCount,
+                        color: "text-warning",
+                      },
+                      {
+                        label: "Terverifikasi",
+                        value:
+                          data.adminOrStats.registrationStats.verifiedCount,
+                        color: "text-success",
+                      },
+                      {
+                        label: "Ditolak",
+                        value:
+                          data.adminOrStats.registrationStats.rejectedCount,
+                        color: "text-destructive",
+                      },
+                      {
+                        label: "Revisi",
+                        value:
+                          data.adminOrStats.registrationStats.revisionCount,
+                        color: "text-accent-deep",
+                      },
+                      {
+                        label: "Total Pendaftar",
+                        value:
+                          data.adminOrStats.registrationStats
+                            .totalRegistrations,
+                        color: "text-foreground",
+                      },
+                    ].map((m) => (
+                      <div key={m.label} className="min-w-0">
+                        <p className="text-[11px] leading-tight font-mono uppercase text-muted-foreground break-words">
+                          {m.label}
+                        </p>
+                        <p
+                          className={`text-lg font-bold tabular-nums ${m.color}`}
                         >
-                          <span className="text-sm text-foreground min-w-0 break-words">
-                            {division}
-                          </span>
-                          <span className="text-xs font-mono tabular-nums text-primary shrink-0">
-                            {count}
-                          </span>
-                        </div>
-                      ))}
+                          {m.value}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* 5. Tugas Caang */}
+              <Card className="min-w-0 h-full bg-card border border-border rounded-2xl shadow-xs p-4">
+                <CardHeader className="pb-2 min-w-0">
+                  <CardTitle className="text-sm font-display font-semibold text-foreground flex items-center gap-2">
+                    <HugeiconsIcon
+                      icon={Task01Icon}
+                      size={18}
+                      className="text-primary shrink-0"
+                    />
+                    <span className="min-w-0 break-words">Tugas Caang</span>
+                  </CardTitle>
+                  <CardDescription className="text-xs font-mono text-muted-foreground">
+                    Total submission dan status
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-3 min-w-0">
+                  <div className="min-w-0">
+                    <p className="text-[11px] leading-tight font-mono uppercase text-muted-foreground break-words">
+                      Total Submission
+                    </p>
+                    <p className="text-lg font-bold tabular-nums text-foreground">
+                      {data.adminOrStats.taskProgress.totalSubmissions}
+                    </p>
+                  </div>
+                  <div className="space-y-2">
+                    {taskStatusEntries.map((s) => (
+                      <div
+                        key={s.label}
+                        className="flex items-center justify-between gap-2 min-w-0"
+                      >
+                        <span className="text-sm text-foreground min-w-0 break-words">
+                          {s.label}
+                        </span>
+                        <span className="text-xs font-mono tabular-nums text-primary shrink-0">
+                          {s.count}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* 6. Nilai Caang */}
+              <Card className="min-w-0 h-full bg-card border border-border rounded-2xl shadow-xs p-4">
+                <CardHeader className="pb-2 min-w-0">
+                  <CardTitle className="text-sm font-display font-semibold text-foreground flex items-center gap-2">
+                    <HugeiconsIcon
+                      icon={CheckmarkCircle01Icon}
+                      size={18}
+                      className="text-primary shrink-0"
+                    />
+                    <span className="min-w-0 break-words">Nilai Caang</span>
+                  </CardTitle>
+                  <CardDescription className="text-xs font-mono text-muted-foreground">
+                    Rata-rata grade submission
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="min-w-0">
+                  {data.adminOrStats.taskProgress.gradedCount === 0 ? (
+                    <p className="text-xs font-mono text-muted-foreground">
+                      Belum ada nilai.
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="min-w-0">
+                        <p className="text-[11px] leading-tight font-mono uppercase text-muted-foreground break-words">
+                          Rata-rata Grade
+                        </p>
+                        <p className="text-lg font-bold tabular-nums text-primary">
+                          {data.adminOrStats.taskProgress.averageGrade}
+                        </p>
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[11px] leading-tight font-mono uppercase text-muted-foreground break-words">
+                          Sudah Dinilai
+                        </p>
+                        <p className="text-lg font-bold tabular-nums text-foreground">
+                          {data.adminOrStats.taskProgress.gradedCount}
+                        </p>
+                      </div>
                     </div>
-                  </>
-                )}
-              </CardContent>
-            </Card>
-          </div>
-        );
-      })()}
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* 7. Kelompok Caang */}
+              <Card className="min-w-0 h-full bg-card border border-border rounded-2xl shadow-xs p-4">
+                <CardHeader className="pb-2 min-w-0">
+                  <CardTitle className="text-sm font-display font-semibold text-foreground flex items-center gap-2">
+                    <HugeiconsIcon
+                      icon={UserGroupIcon}
+                      size={18}
+                      className="text-accent-deep dark:text-accent shrink-0"
+                    />
+                    <span className="min-w-0 break-words">Kelompok Caang</span>
+                  </CardTitle>
+                  <CardDescription className="text-xs font-mono text-muted-foreground">
+                    Total kelompok dan anggota
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-3 min-w-0">
+                  {data.adminOrStats.groupCount === 0 &&
+                  groupEntries.length === 0 ? (
+                    <p className="text-xs font-mono text-muted-foreground">
+                      Belum ada kelompok caang.
+                    </p>
+                  ) : (
+                    <>
+                      <div className="min-w-0">
+                        <p className="text-[11px] leading-tight font-mono uppercase text-muted-foreground break-words">
+                          Total Kelompok
+                        </p>
+                        <p className="text-lg font-bold tabular-nums text-foreground">
+                          {data.adminOrStats.groupCount}
+                        </p>
+                      </div>
+                      <div className="space-y-2">
+                        {groupEntries.map(([group, count]) => (
+                          <div
+                            key={group}
+                            className="flex items-center justify-between gap-2 min-w-0"
+                          >
+                            <span className="text-sm text-foreground min-w-0 break-words">
+                              {group}
+                            </span>
+                            <span className="text-xs font-mono tabular-nums text-primary shrink-0">
+                              {count}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* 8. Magang Caang */}
+              <Card className="min-w-0 h-full bg-card border border-border rounded-2xl shadow-xs p-4">
+                <CardHeader className="pb-2 min-w-0">
+                  <CardTitle className="text-sm font-display font-semibold text-foreground flex items-center gap-2">
+                    <HugeiconsIcon
+                      icon={ComputerIcon}
+                      size={18}
+                      className="text-primary shrink-0"
+                    />
+                    <span className="min-w-0 break-words">Magang Caang</span>
+                  </CardTitle>
+                  <CardDescription className="text-xs font-mono text-muted-foreground">
+                    Peserta magang per divisi
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-3 min-w-0">
+                  {data.adminOrStats.internshipCount === 0 &&
+                  divisionEntries.length === 0 ? (
+                    <p className="text-xs font-mono text-muted-foreground">
+                      Belum ada data magang.
+                    </p>
+                  ) : (
+                    <>
+                      <div className="min-w-0">
+                        <p className="text-[11px] leading-tight font-mono uppercase text-muted-foreground break-words">
+                          Total Peserta
+                        </p>
+                        <p className="text-lg font-bold tabular-nums text-foreground">
+                          {data.adminOrStats.internshipCount}
+                        </p>
+                      </div>
+                      <div className="space-y-2">
+                        {divisionEntries.map(([division, count]) => (
+                          <div
+                            key={division}
+                            className="flex items-center justify-between gap-2 min-w-0"
+                          >
+                            <span className="text-sm text-foreground min-w-0 break-words">
+                              {division}
+                            </span>
+                            <span className="text-xs font-mono tabular-nums text-primary shrink-0">
+                              {count}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          );
+        })()}
 
       {/* ==================================================== */}
       {/* 3.5. ADMIN KESTARI DASHBOARD VIEW                    */}
@@ -2227,7 +2235,9 @@ export function DashboardClient({ data }: DashboardClientProps) {
                               )}
                             </div>
                             <p className="text-muted-foreground text-[11px] line-clamp-1">
-                              {log.details || "-"}
+                              {log.details
+                                ? log.details.replace(/</g, "&lt;")
+                                : "-"}
                             </p>
                           </div>
 
