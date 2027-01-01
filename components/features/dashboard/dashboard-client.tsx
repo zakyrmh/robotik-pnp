@@ -161,6 +161,16 @@ export interface DashboardData {
   };
   adminKomdisStats?: {
     pendingLeaves: number;
+    pendingLeavesList: {
+      id: string;
+      status: string;
+      fullName: string | null;
+      nim: string | null;
+      activityTitle: string | null;
+      activityStartDate: string | null;
+      createdAt: string;
+    }[];
+    weeklyActivitiesCount: number;
     todayActivitiesCount: number;
     todayAttendancesCount: number;
     activeSanctionsCount: number;
@@ -168,6 +178,13 @@ export interface DashboardData {
     piketLogsCount: number;
     isScheduledToday: boolean;
     upcomingActivities: ActivitySummary[];
+    recentGoroLogs: {
+      id: string;
+      category: string;
+      points: number;
+      description: string;
+      createdAt: string;
+    }[];
   };
   superAdminStats?: SuperAdminDashboardStats;
 }
@@ -1712,6 +1729,10 @@ export function DashboardClient({ data }: DashboardClientProps) {
                 <span className="font-display text-3xl font-bold text-foreground mt-1 block leading-none">
                   {data.adminKomdisStats.todayActivitiesCount}
                 </span>
+                <span className="text-[10px] font-mono text-muted-foreground mt-1 block truncate">
+                  {data.adminKomdisStats.weeklyActivitiesCount} agenda minggu
+                  ini
+                </span>
               </div>
               <div className="p-3 bg-amber-500/10 text-amber-600 dark:text-amber-400 rounded-xl shrink-0 flex items-center justify-center">
                 <HugeiconsIcon icon={Calendar03Icon} size={22} />
@@ -1820,6 +1841,146 @@ export function DashboardClient({ data }: DashboardClientProps) {
               )}
             </CardContent>
           </Card>
+
+          {/* Daftar Izin Pending */}
+          <Card className="bg-card border border-border rounded-2xl shadow-xs">
+            <CardHeader className="border-b border-border pb-3 flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="text-base font-display font-semibold text-foreground flex items-center gap-2">
+                  <HugeiconsIcon
+                    icon={Shield01Icon}
+                    size={18}
+                    className="text-destructive"
+                  />
+                  <span>Izin Pending Terbaru</span>
+                </CardTitle>
+                <CardDescription className="text-xs font-mono text-muted-foreground">
+                  Antrean verifikasi izin &amp; sakit anggota aktif.
+                </CardDescription>
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                asChild
+                className="text-xs font-mono text-primary min-h-[44px]"
+              >
+                <Link href="/perizinan">Semua &rarr;</Link>
+              </Button>
+            </CardHeader>
+            <CardContent className="p-4 space-y-3">
+              {data.adminKomdisStats.pendingLeavesList.length === 0 ? (
+                <div className="p-6 text-center text-muted-foreground font-mono text-xs">
+                  Tidak ada izin pending.
+                </div>
+              ) : (
+                data.adminKomdisStats.pendingLeavesList.map((leave) => (
+                  <div
+                    key={leave.id}
+                    className="border border-border bg-surface/50 p-3.5 rounded-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3"
+                  >
+                    <div className="space-y-1 min-w-0">
+                      <span className="font-display font-medium text-sm text-foreground block truncate">
+                        {leave.fullName || "Anggota"}
+                        {leave.nim ? (
+                          <span className="ml-2 text-xs font-mono text-muted-foreground">
+                            {leave.nim}
+                          </span>
+                        ) : null}
+                      </span>
+                      <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground font-mono">
+                        <span className="flex items-center gap-1">
+                          <HugeiconsIcon icon={Clock01Icon} size={13} />
+                          {leave.activityTitle || "Kegiatan"}
+                          {leave.activityStartDate
+                            ? ` · ${new Date(
+                                leave.activityStartDate,
+                              ).toLocaleDateString("id-ID", {
+                                day: "numeric",
+                                month: "short",
+                              })}`
+                            : ""}
+                        </span>
+                      </div>
+                    </div>
+                    <Badge
+                      className={
+                        leave.status === "sakit"
+                          ? "bg-accent-soft text-accent-deep border border-accent/20 text-[10px] rounded-full uppercase shrink-0"
+                          : "bg-primary-soft text-primary border border-primary/20 text-[10px] rounded-full uppercase shrink-0"
+                      }
+                    >
+                      {leave.status}
+                    </Badge>
+                  </div>
+                ))
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Log Pemutihan Goro Terbaru */}
+          {data.adminKomdisStats.recentGoroLogs.length > 0 && (
+            <Card className="bg-card border border-border rounded-2xl shadow-xs">
+              <CardHeader className="border-b border-border pb-3 flex flex-row items-center justify-between">
+                <div>
+                  <CardTitle className="text-base font-display font-semibold text-foreground flex items-center gap-2">
+                    <HugeiconsIcon
+                      icon={Task01Icon}
+                      size={18}
+                      className="text-emerald-600 dark:text-emerald-400"
+                    />
+                    <span>Log Pemutihan Goro Terbaru</span>
+                  </CardTitle>
+                  <CardDescription className="text-xs font-mono text-muted-foreground">
+                    Riwayat pengurangan poin kedisiplinan anggota.
+                  </CardDescription>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  asChild
+                  className="text-xs font-mono text-primary min-h-[44px]"
+                >
+                  <Link href="/kedisiplinan">Semua &rarr;</Link>
+                </Button>
+              </CardHeader>
+              <CardContent className="p-4 space-y-3">
+                {data.adminKomdisStats.recentGoroLogs.map((log) => (
+                  <div
+                    key={log.id}
+                    className="border border-border bg-surface/50 p-3.5 rounded-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3"
+                  >
+                    <div className="space-y-1 min-w-0">
+                      <span className="font-display font-medium text-sm text-foreground block truncate">
+                        {log.description || "Pemutihan poin"}
+                      </span>
+                      <span className="text-xs text-muted-foreground font-mono flex items-center gap-1">
+                        <HugeiconsIcon icon={Clock01Icon} size={13} />
+                        {new Date(log.createdAt).toLocaleDateString("id-ID", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Badge className="bg-primary-soft text-primary border border-primary/20 text-[10px] rounded-full uppercase">
+                        {log.category}
+                      </Badge>
+                      <span
+                        className={
+                          log.points < 0
+                            ? "font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400"
+                            : "font-mono text-xs font-bold text-destructive"
+                        }
+                      >
+                        {log.points > 0 ? `+${log.points}` : log.points} Poin
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          )}
 
           {/* Widget Kedisiplinan Organisasi */}
           {discipline && (
